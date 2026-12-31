@@ -1,11 +1,14 @@
 package com.nexusgrup.pos;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothSocket;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -26,6 +29,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.OutputStream;
+import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.util.Set;
 import java.util.UUID;
@@ -41,9 +45,19 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
+        // Minta izin Bluetooth otomatis di Android 12+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            if (checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{
+                        Manifest.permission.BLUETOOTH_CONNECT,
+                        Manifest.permission.BLUETOOTH_SCAN
+                }, 101);
+            }
+        }
+
         FrameLayout root = new FrameLayout(this);
 
-        // 1. WebView (diload di belakang splash biar pas 5 detik langsung siap)
+        // 1. WebView
         webView = new WebView(this);
         WebSettings ws = webView.getSettings();
         ws.setJavaScriptEnabled(true);
@@ -83,7 +97,6 @@ public class MainActivity extends Activity {
         root.addView(splashLayout);
         setContentView(root);
 
-        // Hilangkan splash setelah 5 detik (5000 ms)
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
             splashLayout.setVisibility(View.GONE);
         }, 5000);
@@ -93,6 +106,11 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String getDeviceId() {
             return Settings.Secure.getString(getContentResolver(), Settings.Secure.ANDROID_ID);
+        }
+
+        @JavascriptInterface
+        public void setPrinter(String address) {
+            selectedPrinterAddress = address != null ? address : "";
         }
 
         @JavascriptInterface
@@ -117,12 +135,15 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void printThermal(final String text) {
             new Thread(() -> {
+                BluetoothSocket socket = null;
                 try {
                     BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
                     if (adapter == null || !adapter.isEnabled()) {
                         runOnUiThread(() -> Toast.makeText(MainActivity.this, "Aktifkan Bluetooth dulu!", Toast.LENGTH_SHORT).show());
                         return;
                     }
+                    adapter.cancelDiscovery();
+
                     if (selectedPrinterAddress.isEmpty()) {
                         Set<BluetoothDevice> devices = adapter.getBondedDevices();
                         if (!devices.isEmpty()) {
@@ -133,16 +154,35 @@ public class MainActivity extends Activity {
                         runOnUiThread(() -> Toast.makeText(MainActivity.this, "Belum ada printer yang di-pair!", Toast.LENGTH_SHORT).show());
                         return;
                     }
+
                     BluetoothDevice device = adapter.getRemoteDevice(selectedPrinterAddress);
-                    BluetoothSocket socket = device.createRfcommSocketToServiceRecord(SPP_UUID);
-                    socket.connect();
+
+                    // Coba 3 metode koneksi agar kompatibel dengan semua printer thermal 58mm
+                    try {
+                        socket = device.createRfcommSocketToServiceRecord(SPP_UUID);
+                        socket.connect();
+                    } catch (Exception e1) {
+                        try {
+                            socket = device.createInsecureRfcommSocketToServiceRecord(SPP_UUID);
+                            socket.connect();
+                        } catch (Exception e2) {
+                            Method m = device.getClass().getMethod("createRfcommSocket", int.class);
+                            socket = (BluetoothSocket) m.invoke(device, 1);
+                            socket.connect();
+                        }
+                    }
+
                     OutputStream os = socket.getOutputStream();
                     os.write(text.getBytes(StandardCharsets.UTF_8));
+                    os.write(new byte[]{0x0A, 0x0A, 0x0A}); // Feed kertas
                     os.flush();
                     Thread.sleep(500);
                     socket.close();
                     runOnUiThread(() -> Toast.makeText(MainActivity.this, "Struk berhasil dicetak!", Toast.LENGTH_SHORT).show());
                 } catch (Exception e) {
+                    if (socket != null) {
+                        try { socket.close(); } catch (Exception ignored) {}
+                    }
                     runOnUiThread(() -> Toast.makeText(MainActivity.this, "Gagal print: " + e.getMessage(), Toast.LENGTH_SHORT).show());
                 }
             }).start();
@@ -152,7 +192,7 @@ public class MainActivity extends Activity {
     @Override
     public void onBackPressed() {
         if (splashLayout != null && splashLayout.getVisibility() == View.VISIBLE) {
-            return; // Tahan tombol back selama splash masih tampil
+            return;
         }
         webView.evaluateJavascript("window.handleAndroidBack ? window.handleAndroidBack() : 'EXIT'", value -> {
             if ("\"EXIT\"".equals(value)) {
