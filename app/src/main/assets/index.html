@@ -671,6 +671,25 @@
     }
 
     function testPrintThermal() {
+    if (typeof window.nxOpenPrintPreview === 'function') {
+      const storeName = (typeof state !== 'undefined' && state.store && state.store.name) ? state.store.name : 'NEXUS POS';
+      const now = new Date().toLocaleString('id-ID');
+      const sample = [
+        storeName,
+        '--------------------------------',
+        '       STRUK TES PRINTER        ',
+        '--------------------------------',
+        'Waktu  : ' + now,
+        'Status : Pratinjau OK',
+        'Format : Thermal 58mm / PDF',
+        '--------------------------------',
+        'Jika teks ini terlihat rapi dan',
+        'lurus, fitur cetak siap dipakai.',
+        '--------------------------------'
+      ].join('\n');
+      window.nxOpenPrintPreview(`<pre style="font-family:monospace;font-size:12px;margin:0;white-space:pre-wrap;color:#0F172A;">${sample}</pre>`, 'Tes Print', 'struk');
+      return;
+    }
       const text = `${state.store.name}\n--------------------------------\nTes Print Thermal 58mm\nStatus: BERHASIL!\n--------------------------------\n\n\n`;
       if (window.AndroidPrint && window.AndroidPrint.printText) {
         window.AndroidPrint.printText(text);
