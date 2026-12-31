@@ -9,6 +9,7 @@ import android.bluetooth.BluetoothSocket;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.os.Build;
+import android.app.AlertDialog;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -208,7 +209,12 @@ public class MainActivity extends Activity {
         }
         webView.evaluateJavascript("window.handleAndroidBack ? window.handleAndroidBack() : 'EXIT'", value -> {
             if ("\"EXIT\"".equals(value)) {
-                finish();
+                new AlertDialog.Builder(MainActivity.this)
+                    .setTitle("Keluar Aplikasi")
+                    .setMessage("Yakin ingin keluar dari Nexus POS?")
+                    .setPositiveButton("Ya, Keluar", (dialog, which) -> finish())
+                    .setNegativeButton("Batal", null)
+                    .show();
             }
         });
     }
