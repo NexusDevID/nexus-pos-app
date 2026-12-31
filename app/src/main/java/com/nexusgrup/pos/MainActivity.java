@@ -64,6 +64,18 @@ public class MainActivity extends Activity {
         ws.setDomStorageEnabled(true);
         ws.setAllowFileAccess(true);
         webView.addJavascriptInterface(new AndroidBridge(), "AndroidBridge");
+        webView.addJavascriptInterface(new Object() {
+            @android.webkit.JavascriptInterface
+            public void print() {
+                runOnUiThread(() -> {
+                    android.print.PrintManager pm = (android.print.PrintManager) getSystemService(PRINT_SERVICE);
+                    if (pm != null) {
+                        android.print.PrintDocumentAdapter adapter = webView.createPrintDocumentAdapter("Laporan_NexusPOS");
+                        pm.print("Laporan Nexus POS", adapter, new android.print.PrintAttributes.Builder().build());
+                    }
+                });
+            }
+        }, "AndroidPrint");
         webView.setWebViewClient(new WebViewClient());
         webView.loadUrl("file:///android_asset/index.html");
         root.addView(webView);
