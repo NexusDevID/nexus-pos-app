@@ -1005,9 +1005,10 @@
         return;
       }
       const w = window.open('', '_blank', 'width=320,height=600');
-      w.document.write(`<pre style="font-family:monospace;font-size:12px;">${lastReceiptText}</pre>`);
-      w.document.close();
-      w.print();
+      if (typeof window.nxOpenPrintPreview === 'function') { window.nxOpenPrintPreview(`<pre style="font-family:monospace;font-size:12px;margin:0;white-space:pre-wrap;">${lastReceiptText}</pre>`, 'Struk Transaksi', 'struk'); return; }
+    w.document.write(`<pre style="font-family:monospace;font-size:12px;">${lastReceiptText}</pre>`);
+    w.document.close();
+    w.print();
     }
 
     function shareReceiptWA() {
@@ -1953,7 +1954,130 @@
     }
   };
 </script>
+
+<!-- HALAMAN PRATINJAU CETAK (LAPORAN & STRUK) -->
+<div id="nx-print-preview" style="display:none;position:fixed;inset:0;background:#F8FAFC;z-index:99998;overflow-y:auto;padding:16px;font-family:system-ui,-apple-system,sans-serif;color:#0F172A;">
+  <div id="nx-preview-toolbar" style="max-width:780px;margin:0 auto 14px;display:flex;gap:8px;justify-content:space-between;align-items:center;background:#0F172A;color:#FFF;padding:10px 14px;border-radius:10px;">
+    <span id="nx-preview-title" style="font-size:14px;font-weight:600;">Pratinjau Cetak</span>
+    <div style="display:flex;gap:8px;">
+      <button type="button" onclick="window.nxExecutePrint()" style="background:#16A34A;color:#FFF;border:none;padding:8px 14px;border-radius:8px;font-size:13px;font-weight:600;">Cetak / Simpan PDF</button>
+      <button type="button" onclick="window.nxClosePreview()" style="background:#475569;color:#FFF;border:none;padding:8px 12px;border-radius:8px;font-size:13px;font-weight:600;">Kembali</button>
+    </div>
+  </div>
+  <div id="nx-preview-paper" style="max-width:780px;margin:0 auto;background:#FFF;padding:24px;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,0.08);"></div>
+</div>
+
+<style>
+  @media print {
+    body > *:not(#nx-print-preview) { display: none !important; }
+    #nx-print-preview {
+      display: block !important;
+      position: static !important;
+      background: #FFF !important;
+      padding: 0 !important;
+    }
+    #nx-preview-toolbar { display: none !important; }
+    #nx-preview-paper {
+      box-shadow: none !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      max-width: 100% !important;
+    }
+    body.nx-mode-struk #nx-preview-paper {
+      width: 58mm !important;
+      font-family: monospace !important;
+      font-size: 11px !important;
+    }
+  }
+</style>
+
+<script>
+  // Buka pratinjau cetak Laporan (mode='laporan') atau Struk (mode='struk')
+  window.nxOpenPrintPreview = function(htmlContent, title = 'Pratinjau Cetak', mode = 'laporan') {
+    const overlay = document.getElementById('nx-print-preview');
+    const paper = document.getElementById('nx-preview-paper');
+    const titleEl = document.getElementById('nx-preview-title');
+    if (!overlay || !paper) return;
+
+    document.body.classList.remove('nx-mode-laporan', 'nx-mode-struk');
+    document.body.classList.add(mode === 'struk' ? 'nx-mode-struk' : 'nx-mode-laporan');
+
+    if (mode === 'struk') {
+      paper.style.maxWidth = '320px';
+      paper.style.fontFamily = 'monospace';
+    } else {
+      paper.style.maxWidth = '780px';
+      paper.style.fontFamily = 'system-ui, -apple-system, sans-serif';
+    }
+
+    titleEl.textContent = title;
+    paper.innerHTML = htmlContent;
+    overlay.style.display = 'block';
+  };
+
+  window.nxClosePreview = function() {
+    document.getElementById('nx-print-preview').style.display = 'none';
+    document.body.classList.remove('nx-mode-laporan', 'nx-mode-struk');
+  };
+
+  window.nxExecutePrint = function() {
+    if (window.AndroidPrint && typeof window.AndroidPrint.print === 'function') {
+      window.AndroidPrint.print();
+    } else {
+      window.print();
+    }
+  };
+</script>
+
+<script>
+  // Override downloadReportPDF agar masuk ke halaman pratinjau putih bersih dulu
+  window.downloadReportPDF = function() {
+    if (typeof window.nxOpenPrintPreview !== 'function') {
+      if (window.AndroidPrint && typeof window.AndroidPrint.print === 'function') {
+        window.AndroidPrint.print();
+      } else {
+        window.print();
+      }
+      return;
+    }
+
+    // Ambil nama toko jika ada
+    const storeEl = document.querySelector('header h1, #store-name, .store-name');
+    const storeName = storeEl ? storeEl.textContent.trim() : 'Nexus POS';
+    const nowStr = new Date().toLocaleString('id-ID');
+
+    // Ambil area laporan penjualan yang sedang aktif (fallback ke tabel/main content)
+    const reportArea =
+      document.querySelector('#report-section, #laporan-section, #tab-laporan, #view-report, #sales-report') ||
+      document.querySelector('main');
+
+    let contentHtml = '';
+    if (reportArea) {
+      const clone = reportArea.cloneNode(true);
+      // Hapus tombol, input, dan elemen non-cetak di dalam salinan pratinjau
+      clone.querySelectorAll('button, input, select, textarea, .no-print').forEach(el => el.remove());
+      contentHtml = clone.innerHTML;
+    } else {
+      contentHtml = '<p>Data laporan tidak ditemukan.</p>';
+    }
+
+    const fullHtml = `
+      <div style="border-bottom:2px solid #0F172A;padding-bottom:10px;margin-bottom:16px;text-align:center;">
+        <h2 style="margin:0;font-size:20px;color:#0F172A;">${storeName}</h2>
+        <div style="font-size:13px;color:#475569;margin-top:4px;">Laporan Penjualan</div>
+        <div style="font-size:11px;color:#64748B;margin-top:2px;">Dicetak pada: ${nowStr}</div>
+      </div>
+      <div style="color:#0F172A;font-size:13px;">
+        ${contentHtml}
+      </div>
+    `;
+
+    window.nxOpenPrintPreview(fullHtml, 'Pratinjau Laporan Penjualan', 'laporan');
+  };
+</script>
 </body>
+
+
 
 
 
