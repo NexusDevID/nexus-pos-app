@@ -570,7 +570,25 @@
       msg.textContent = 'Menghubungkan ke server lisensi...';
 
       try {
-        const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/activate_license`, {
+        // Cek status blokir (is_active) dulu sebelum aktivasi
+    const checkRes = await fetch(`${SUPABASE_URL}/rest/v1/licenses?license_key=eq.${encodeURIComponent(key)}&select=is_active`, {
+      headers: {
+        'apikey': SUPABASE_KEY,
+        'Authorization': `Bearer ${SUPABASE_KEY}`
+      }
+    });
+    if (checkRes.ok) {
+      const checkRows = await checkRes.json();
+      if (checkRows.length > 0 && checkRows[0].is_active === false) {
+        msg.style.color = '#f87171';
+        msg.textContent = 'Lisensi ini telah diblokir oleh admin.';
+        btn.disabled = false;
+        btn.textContent = 'Aktifkan Lisensi';
+        return;
+      }
+    }
+
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/activate_license`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
