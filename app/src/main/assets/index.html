@@ -1685,44 +1685,215 @@
 </script>
 
 
+
+
+<div id="nxModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:99999;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#111827;border:1px solid #374151;border-radius:14px;padding:18px;max-width:340px;width:100%;color:#F1F5F9;font-family:system-ui,sans-serif;">
+    <h3 id="nxModalTitle" style="margin:0 0 8px;font-size:16px;color:#F87171;">Peringatan</h3>
+    <p id="nxModalMsg" style="margin:0 0 16px;font-size:13px;line-height:1.5;color:#CBD5E1;"></p>
+    <div style="display:flex;gap:8px;justify-content:flex-end;">
+      <button id="nxBtnCancel" style="padding:8px 14px;border-radius:8px;border:none;background:#374151;color:#FFF;font-size:13px;font-weight:600;">Batal</button>
+      <button id="nxBtnOk" style="padding:8px 14px;border-radius:8px;border:none;background:#DC2626;color:#FFF;font-size:13px;font-weight:600;">Ya, Hapus</button>
+    </div>
+  </div>
+</div>
+
 <script>
+  function showNxModal(title, msg, okText, onOk, showCancel = true) {
+    const m = document.getElementById('nxModal');
+    document.getElementById('nxModalTitle').textContent = title;
+    document.getElementById('nxModalMsg').textContent = msg;
+    const btnOk = document.getElementById('nxBtnOk');
+    const btnCancel = document.getElementById('nxBtnCancel');
+    btnOk.textContent = okText;
+    btnCancel.style.display = showCancel ? 'inline-block' : 'none';
+    m.style.display = 'flex';
+    btnCancel.onclick = () => { m.style.display = 'none'; };
+    btnOk.onclick = () => { m.style.display = 'none'; if (onOk) onOk(); };
+  }
+
   // 1. Ganti Lisensi: HANYA hapus key lisensi, produk & transaksi tetap aman
   window.gantiLisensi = function() {
-    const keys = Object.keys(localStorage);
-    keys.forEach(k => {
+    Object.keys(localStorage).forEach(k => {
       if (k.toLowerCase().includes('license') || k.toLowerCase().includes('lisensi')) {
         localStorage.removeItem(k);
       }
     });
-    alert('Silakan masukkan License Key baru.\nDaftar produk dan riwayat transaksi tetap aman.');
-    location.reload();
-  };
-
-  // 2. Hapus Lisensi: Pop-up peringatan + hapus SEMUA data (produk, harga, transaksi, lisensi)
-  window.hapusLisensi = function() {
-    const yakin = confirm(
-      'Apakah yakin menghapus lisensi?\n\n' +
-      'Menghapus lisensi akan menghapus semua riwayat daftar harga dan transaksi.'
+    showNxModal(
+      'Ganti Lisensi',
+      'Silakan masukkan License Key baru. Daftar produk dan riwayat transaksi tetap aman.',
+      'Lanjutkan',
+      () => location.reload(),
+      false
     );
-    if (!yakin) return;
-    localStorage.clear();
-    sessionStorage.clear();
-    alert('Lisensi dan seluruh data berhasil dihapus.');
-    location.reload();
   };
 
-  // 3. Unduh Laporan PDF: Gunakan native AndroidPrint jika ada, fallback ke window.print()
+  // 2. Hapus Lisensi: Pop-up HTML pasti muncul + hapus semua data
+  window.hapusLisensi = function() {
+    showNxModal(
+      'Hapus Lisensi?',
+      'Apakah yakin menghapus lisensi? Menghapus lisensi akan menghapus semua riwayat daftar harga dan transaksi.',
+      'Ya, Hapus Semua',
+      () => {
+        localStorage.clear();
+        sessionStorage.clear();
+        location.reload();
+      },
+      true
+    );
+  };
+
+  // 3. Unduh Laporan PDF lewat native PrintManager Android
   window.downloadReportPDF = function() {
     if (window.AndroidPrint && typeof window.AndroidPrint.print === 'function') {
       window.AndroidPrint.print();
     } else if (typeof window.print === 'function') {
       window.print();
     } else {
-      alert('Fitur cetak PDF tidak didukung di perangkat ini.');
+      showNxModal('Gagal', 'Fitur cetak PDF belum didukung di versi APK ini.', 'Tutup', null, false);
     }
   };
 </script>
+
+
+<div id="nxModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:99999;align-items:center;justify-content:center;padding:16px;">
+
+  <div style="background:#111827;border:1px solid #374151;border-radius:14px;padding:18px;max-width:340px;width:100%;color:#F1F5F9;font-family:system-ui,sans-serif;">
+
+    <h3 id="nxModalTitle" style="margin:0 0 8px;font-size:16px;color:#F87171;">Peringatan</h3>
+
+    <p id="nxModalMsg" style="margin:0 0 16px;font-size:13px;line-height:1.5;color:#CBD5E1;"></p>
+
+    <div style="display:flex;gap:8px;justify-content:flex-end;">
+
+      <button id="nxBtnCancel" style="padding:8px 14px;border-radius:8px;border:none;background:#374151;color:#FFF;font-size:13px;font-weight:600;">Batal</button>
+
+      <button id="nxBtnOk" style="padding:8px 14px;border-radius:8px;border:none;background:#DC2626;color:#FFF;font-size:13px;font-weight:600;">Ya, Hapus</button>
+
+    </div>
+
+  </div>
+
+</div>
+
+ 
+
+<script>
+
+  function showNxModal(title, msg, okText, onOk, showCancel = true) {
+
+    const m = document.getElementById('nxModal');
+
+    document.getElementById('nxModalTitle').textContent = title;
+
+    document.getElementById('nxModalMsg').textContent = msg;
+
+    const btnOk = document.getElementById('nxBtnOk');
+
+    const btnCancel = document.getElementById('nxBtnCancel');
+
+    btnOk.textContent = okText;
+
+    btnCancel.style.display = showCancel ? 'inline-block' : 'none';
+
+    m.style.display = 'flex';
+
+    btnCancel.onclick = () => { m.style.display = 'none'; };
+
+    btnOk.onclick = () => { m.style.display = 'none'; if (onOk) onOk(); };
+
+  }
+
+ 
+
+  // 1. Ganti Lisensi: HANYA hapus key lisensi, produk & transaksi tetap aman
+
+  window.gantiLisensi = function() {
+
+    Object.keys(localStorage).forEach(k => {
+
+      if (k.toLowerCase().includes('license') || k.toLowerCase().includes('lisensi')) {
+
+        localStorage.removeItem(k);
+
+      }
+
+    });
+
+    showNxModal(
+
+      'Ganti Lisensi',
+
+      'Silakan masukkan License Key baru. Daftar produk dan riwayat transaksi tetap aman.',
+
+      'Lanjutkan',
+
+      () => location.reload(),
+
+      false
+
+    );
+
+  };
+
+ 
+
+  // 2. Hapus Lisensi: Pop-up HTML pasti muncul + hapus semua data
+
+  window.hapusLisensi = function() {
+
+    showNxModal(
+
+      'Hapus Lisensi?',
+
+      'Apakah yakin menghapus lisensi? Menghapus lisensi akan menghapus semua riwayat daftar harga dan transaksi.',
+
+      'Ya, Hapus Semua',
+
+      () => {
+
+        localStorage.clear();
+
+        sessionStorage.clear();
+
+        location.reload();
+
+      },
+
+      true
+
+    );
+
+  };
+
+ 
+
+  // 3. Unduh Laporan PDF lewat native PrintManager Android
+
+  window.downloadReportPDF = function() {
+
+    if (window.AndroidPrint && typeof window.AndroidPrint.print === 'function') {
+
+      window.AndroidPrint.print();
+
+    } else if (typeof window.print === 'function') {
+
+      window.print();
+
+    } else {
+
+      showNxModal('Gagal', 'Fitur cetak PDF belum didukung di versi APK ini.', 'Tutup', null, false);
+
+    }
+
+  };
+
+</script>
+
 </body>
+
+
+
 
 
 
