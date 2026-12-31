@@ -17,7 +17,51 @@
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .drawer { transition: transform 0.25s ease; }
   </style>
+
+<style>
+  @media print {
+    @page { size: A4; margin: 12mm; }
+    * {
+      background: #FFFFFF !important;
+      color: #000000 !important;
+      box-shadow: none !important;
+      text-shadow: none !important;
+    }
+    body {
+      padding: 0 !important;
+      margin: 0 !important;
+      width: 100% !important;
+    }
+    /* Sembunyikan navigasi, tab, dan tombol saat cetak PDF */
+    header, nav, button, .no-print,
+    [onclick*="downloadReportPDF"],
+    [onclick*="setReportTab"],
+    [onclick*="toggleSidebar"] {
+      display: none !important;
+    }
+    /* Rapikan border kartu dan tabel agar jelas di kertas putih */
+    .border, table, th, td, div[class*="rounded"] {
+      border-color: #CBD5E1 !important;
+    }
+    table {
+      width: 100% !important;
+      border-collapse: collapse !important;
+    }
+    th, td {
+      padding: 8px 6px !important;
+      border-bottom: 1px solid #CBD5E1 !important;
+    }
+    /* Hilangkan lebar maksimal agar penuh di kertas A4 */
+    main, .max-w-md, .max-w-lg, .max-w-xl, .container {
+      max-width: 100% !important;
+      width: 100% !important;
+      padding: 0 !important;
+      margin: 0 !important;
+    }
+  }
+</style>
 </head>
+
 <body class="min-h-screen pb-24">
 
   <!-- LAYAR AKTIVASI LISENSI -->
