@@ -5,12 +5,21 @@ import android.app.Activity;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothSocket;
+import android.graphics.Color;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.Settings;
+import android.view.Gravity;
+import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import org.json.JSONArray;
@@ -23,6 +32,7 @@ import java.util.UUID;
 
 public class MainActivity extends Activity {
     private WebView webView;
+    private LinearLayout splashLayout;
     private static final UUID SPP_UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB");
     private String selectedPrinterAddress = "";
 
@@ -30,16 +40,53 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        FrameLayout root = new FrameLayout(this);
+
+        // 1. WebView (diload di belakang splash biar pas 5 detik langsung siap)
         webView = new WebView(this);
         WebSettings ws = webView.getSettings();
         ws.setJavaScriptEnabled(true);
         ws.setDomStorageEnabled(true);
         ws.setAllowFileAccess(true);
-
         webView.addJavascriptInterface(new AndroidBridge(), "AndroidBridge");
         webView.setWebViewClient(new WebViewClient());
         webView.loadUrl("file:///android_asset/index.html");
-        setContentView(webView);
+        root.addView(webView);
+
+        // 2. Splash Screen 5 detik
+        splashLayout = new LinearLayout(this);
+        splashLayout.setOrientation(LinearLayout.VERTICAL);
+        splashLayout.setGravity(Gravity.CENTER);
+        splashLayout.setBackgroundColor(Color.parseColor("#0B0E11"));
+
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.mipmap.ic_launcher);
+        LinearLayout.LayoutParams lpLogo = new LinearLayout.LayoutParams(260, 260);
+        lpLogo.bottomMargin = 32;
+        splashLayout.addView(logo, lpLogo);
+
+        TextView title = new TextView(this);
+        title.setText("NEXUS POS");
+        title.setTextColor(Color.WHITE);
+        title.setTextSize(26);
+        title.setGravity(Gravity.CENTER);
+        splashLayout.addView(title);
+
+        TextView sub = new TextView(this);
+        sub.setText("by NexusGrupID");
+        sub.setTextColor(Color.parseColor("#38BDF8"));
+        sub.setTextSize(13);
+        sub.setGravity(Gravity.CENTER);
+        splashLayout.addView(sub);
+
+        root.addView(splashLayout);
+        setContentView(root);
+
+        // Hilangkan splash setelah 5 detik (5000 ms)
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            splashLayout.setVisibility(View.GONE);
+        }, 5000);
     }
 
     public class AndroidBridge {
@@ -104,6 +151,9 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        if (splashLayout != null && splashLayout.getVisibility() == View.VISIBLE) {
+            return; // Tahan tombol back selama splash masih tampil
+        }
         webView.evaluateJavascript("window.handleAndroidBack ? window.handleAndroidBack() : 'EXIT'", value -> {
             if ("\"EXIT\"".equals(value)) {
                 finish();
