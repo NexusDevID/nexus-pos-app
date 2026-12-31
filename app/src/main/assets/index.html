@@ -18,49 +18,25 @@
     .drawer { transition: transform 0.25s ease; }
   </style>
 
+
 <style>
   @media print {
-    @page { size: A4; margin: 12mm; }
-    * {
-      background: #FFFFFF !important;
-      color: #000000 !important;
-      box-shadow: none !important;
-      text-shadow: none !important;
-    }
-    body {
-      padding: 0 !important;
-      margin: 0 !important;
-      width: 100% !important;
-    }
-    /* Sembunyikan navigasi, tab, dan tombol saat cetak PDF */
-    header, nav, button, .no-print,
-    [onclick*="downloadReportPDF"],
-    [onclick*="setReportTab"],
-    [onclick*="toggleSidebar"] {
-      display: none !important;
-    }
-    /* Rapikan border kartu dan tabel agar jelas di kertas putih */
-    .border, table, th, td, div[class*="rounded"] {
-      border-color: #CBD5E1 !important;
-    }
-    table {
-      width: 100% !important;
-      border-collapse: collapse !important;
-    }
-    th, td {
-      padding: 8px 6px !important;
-      border-bottom: 1px solid #CBD5E1 !important;
-    }
-    /* Hilangkan lebar maksimal agar penuh di kertas A4 */
-    main, .max-w-md, .max-w-lg, .max-w-xl, .container {
-      max-width: 100% !important;
-      width: 100% !important;
-      padding: 0 !important;
-      margin: 0 !important;
-    }
+    @page { size: A4; margin: 15mm; }
+    * { background: transparent !important; color: #000000 !important; box-shadow: none !important; text-shadow: none !important; }
+    html, body { background: #FFFFFF !important; padding: 0 !important; margin: 0 !important; width: 100% !important; border: none !important; }
+    body > div, main, section { border-left: none !important; border-right: none !important; }
+    header, nav, button, .no-print, [onclick*="downloadReportPDF"], [onclick*="setReportTab"], [onclick*="toggleSidebar"], #nxModal { display: none !important; }
+    #nxPrintHeader { display: block !important; border-bottom: 2px solid #000 !important; padding-bottom: 8px !important; margin-bottom: 14px !important; }
+    table { width: 100% !important; border-collapse: collapse !important; margin-top: 8px !important; }
+    th { background: #F1F5F9 !important; border-top: 1px solid #94A3B8 !important; border-bottom: 1px solid #94A3B8 !important; padding: 8px 6px !important; font-weight: bold !important; }
+    td { padding: 8px 6px !important; border-bottom: 1px solid #E2E8F0 !important; }
+    .grid > div { border: 1px solid #CBD5E1 !important; border-radius: 8px !important; padding: 10px !important; }
+    main, .max-w-md, .max-w-lg, .max-w-xl, .container { max-width: 100% !important; width: 100% !important; padding: 0 !important; margin: 0 !important; }
   }
+  #nxPrintHeader { display: none; }
 </style>
 </head>
+
 
 <body class="min-h-screen pb-24">
 
@@ -1414,70 +1390,7 @@
 
 
 
-<div id="nxModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:99999;align-items:center;justify-content:center;padding:16px;">
-  <div style="background:#111827;border:1px solid #374151;border-radius:14px;padding:18px;max-width:340px;width:100%;color:#F1F5F9;font-family:system-ui,sans-serif;">
-    <h3 id="nxModalTitle" style="margin:0 0 8px;font-size:16px;color:#F87171;">Peringatan</h3>
-    <p id="nxModalMsg" style="margin:0 0 16px;font-size:13px;line-height:1.5;color:#CBD5E1;"></p>
-    <div style="display:flex;gap:8px;justify-content:flex-end;">
-      <button id="nxBtnCancel" style="padding:8px 14px;border-radius:8px;border:none;background:#374151;color:#FFF;font-size:13px;font-weight:600;">Batal</button>
-      <button id="nxBtnOk" style="padding:8px 14px;border-radius:8px;border:none;background:#DC2626;color:#FFF;font-size:13px;font-weight:600;">Ya, Hapus</button>
-    </div>
-  </div>
-</div>
 
-<script>
-  function showNxModal(title, msg, okText, onOk, showCancel = true) {
-    const m = document.getElementById('nxModal');
-    document.getElementById('nxModalTitle').textContent = title;
-    document.getElementById('nxModalMsg').textContent = msg;
-    const btnOk = document.getElementById('nxBtnOk');
-    const btnCancel = document.getElementById('nxBtnCancel');
-    btnOk.textContent = okText;
-    btnCancel.style.display = showCancel ? 'inline-block' : 'none';
-    m.style.display = 'flex';
-    btnCancel.onclick = () => { m.style.display = 'none'; };
-    btnOk.onclick = () => { m.style.display = 'none'; if (onOk) onOk(); };
-  }
-
-  window.gantiLisensi = function() {
-    Object.keys(localStorage).forEach(k => {
-      if (k.toLowerCase().includes('license') || k.toLowerCase().includes('lisensi')) {
-        localStorage.removeItem(k);
-      }
-    });
-    showNxModal(
-      'Ganti Lisensi',
-      'Silakan masukkan License Key baru. Daftar produk dan riwayat transaksi tetap aman.',
-      'Lanjutkan',
-      () => location.reload(),
-      false
-    );
-  };
-
-  window.hapusLisensi = function() {
-    showNxModal(
-      'Hapus Lisensi?',
-      'Apakah yakin menghapus lisensi? Menghapus lisensi akan menghapus semua riwayat daftar harga dan transaksi.',
-      'Ya, Hapus Semua',
-      () => {
-        localStorage.clear();
-        sessionStorage.clear();
-        location.reload();
-      },
-      true
-    );
-  };
-
-  window.downloadReportPDF = function() {
-    if (window.AndroidPrint && typeof window.AndroidPrint.print === 'function') {
-      window.AndroidPrint.print();
-    } else if (typeof window.print === 'function') {
-      window.print();
-    } else {
-      showNxModal('Gagal', 'Fitur cetak PDF belum didukung di versi APK ini.', 'Tutup', null, false);
-    }
-  };
-</script>
 
 
 
@@ -1890,7 +1803,140 @@
 
 </script>
 
+
+<div id="nxPrintHeader">
+  <h2 id="nxPrintStore" style="margin:0;font-size:18px;">Laporan Penjualan</h2>
+  <div id="nxPrintMeta" style="font-size:12px;color:#334155;margin-top:4px;"></div>
+</div>
+
+<div id="nxModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:99999;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#111827;border:1px solid #374151;border-radius:14px;padding:18px;max-width:340px;width:100%;color:#F1F5F9;font-family:system-ui,sans-serif;">
+    <h3 id="nxModalTitle" style="margin:0 0 8px;font-size:16px;color:#F87171;">Peringatan</h3>
+    <p id="nxModalMsg" style="margin:0 0 16px;font-size:13px;line-height:1.5;color:#CBD5E1;"></p>
+    <div style="display:flex;gap:8px;justify-content:flex-end;">
+      <button id="nxBtnCancel" style="padding:8px 14px;border-radius:8px;border:none;background:#374151;color:#FFF;font-size:13px;font-weight:600;">Batal</button>
+      <button id="nxBtnOk" style="padding:8px 14px;border-radius:8px;border:none;background:#DC2626;color:#FFF;font-size:13px;font-weight:600;">Ya, Hapus</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const NX_SUPA_URL = "https://blexhrvdjfjbcwufecay.supabase.co";
+  const NX_SUPA_KEY = "sb_publishable_mPVToRhs-z7jJ7L5czFjXg_NyiO_uqQ";
+
+  function showNxModal(title, msg, okText, onOk, showCancel = true) {
+    const m = document.getElementById('nxModal');
+    document.getElementById('nxModalTitle').textContent = title;
+    document.getElementById('nxModalMsg').textContent = msg;
+    const btnOk = document.getElementById('nxBtnOk');
+    const btnCancel = document.getElementById('nxBtnCancel');
+    btnOk.textContent = okText;
+    btnCancel.style.display = showCancel ? 'inline-block' : 'none';
+    m.style.display = 'flex';
+    btnCancel.onclick = () => { m.style.display = 'none'; };
+    btnOk.onclick = () => { m.style.display = 'none'; if (onOk) onOk(); };
+  }
+
+  function getActiveLicenseKey() {
+    for (const k of Object.keys(localStorage)) {
+      const v = localStorage.getItem(k) || '';
+      if (v.startsWith('NEXUS-')) return v.trim();
+      if (k.toLowerCase().includes('license') || k.toLowerCase().includes('lisensi')) {
+        if (v && v.length > 5 && !v.startsWith('{')) return v.trim();
+      }
+    }
+    return '';
+  }
+
+  function getCurrentDeviceId() {
+    if (window.AndroidBridge && typeof window.AndroidBridge.getDeviceId === 'function') {
+      return window.AndroidBridge.getDeviceId();
+    }
+    for (const k of Object.keys(localStorage)) {
+      if (k.toLowerCase().includes('device')) return localStorage.getItem(k) || '';
+    }
+    return '';
+  }
+
+  async function unbindDeviceInSupabase() {
+    const key = getActiveLicenseKey();
+    const devId = getCurrentDeviceId();
+    if (!NX_SUPA_URL || !key || !devId) return;
+    try {
+      const res = await fetch(`${NX_SUPA_URL}/rest/v1/licenses?license_key=eq.${encodeURIComponent(key)}&select=device_1,device_2`, {
+        headers: { 'apikey': NX_SUPA_KEY, 'Authorization': `Bearer ${NX_SUPA_KEY}` }
+      });
+      if (!res.ok) return;
+      const rows = await res.json();
+      if (!rows.length) return;
+      const patch = {};
+      if (rows[0].device_1 === devId) patch.device_1 = null;
+      if (rows[0].device_2 === devId) patch.device_2 = null;
+      if (Object.keys(patch).length > 0) {
+        await fetch(`${NX_SUPA_URL}/rest/v1/licenses?license_key=eq.${encodeURIComponent(key)}`, {
+          method: 'PATCH',
+          headers: {
+            'apikey': NX_SUPA_KEY,
+            'Authorization': `Bearer ${NX_SUPA_KEY}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(patch)
+        });
+      }
+    } catch (e) {
+      console.log('Unbind skipped:', e);
+    }
+  }
+
+  window.gantiLisensi = async function() {
+    await unbindDeviceInSupabase();
+    Object.keys(localStorage).forEach(k => {
+      if (k.toLowerCase().includes('license') || k.toLowerCase().includes('lisensi')) {
+        localStorage.removeItem(k);
+      }
+    });
+    showNxModal(
+      'Ganti Lisensi',
+      'Perangkat ini sudah dilepas dari lisensi lama. Silakan masukkan License Key baru. Daftar produk dan riwayat transaksi tetap aman.',
+      'Lanjutkan',
+      () => location.reload(),
+      false
+    );
+  };
+
+  window.hapusLisensi = function() {
+    showNxModal(
+      'Hapus Lisensi?',
+      'Apakah yakin menghapus lisensi? Perangkat akan dilepas otomatis dan semua riwayat daftar harga serta transaksi akan dihapus.',
+      'Ya, Hapus Semua',
+      async () => {
+        await unbindDeviceInSupabase();
+        localStorage.clear();
+        sessionStorage.clear();
+        location.reload();
+      },
+      true
+    );
+  };
+
+  window.downloadReportPDF = function() {
+    const now = new Date();
+    const storeEl = document.querySelector('header h1, header .font-bold');
+    const storeName = storeEl ? storeEl.textContent.trim() : 'Nexus POS';
+    document.getElementById('nxPrintStore').textContent = 'Laporan Penjualan - ' + storeName;
+    document.getElementById('nxPrintMeta').textContent = 'Dicetak pada: ' + now.toLocaleString('id-ID');
+
+    if (window.AndroidPrint && typeof window.AndroidPrint.print === 'function') {
+      window.AndroidPrint.print();
+    } else if (typeof window.print === 'function') {
+      window.print();
+    } else {
+      showNxModal('Gagal', 'Fitur cetak PDF belum didukung di versi APK ini.', 'Tutup', null, false);
+    }
+  };
+</script>
 </body>
+
 
 
 
