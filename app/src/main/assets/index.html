@@ -1,0 +1,1371 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Nexus POS</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    body { background: #0B0E11; color: #F1F5F9; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .drawer { transition: transform 0.25s ease; }
+  </style>
+</head>
+<body class="min-h-screen pb-24">
+
+  <!-- LAYAR AKTIVASI LISENSI -->
+  <div id="license-screen" style="display:none; position:fixed; inset:0; background:#0f172a; color:#f8fafc; z-index:99999; flex-direction:column; align-items:center; justify-content:center; padding:24px; font-family:sans-serif; text-align:center;">
+    <div style="background:#1e293b; border:1px solid #334155; border-radius:16px; padding:24px; width:100%; max-width:360px; box-shadow:0 20px 25px -5px rgba(0,0,0,0.5);">
+      <h2 style="margin:0 0 6px; font-size:20px; color:#38bdf8;">Aktivasi Nexus POS</h2>
+      <p style="margin:0 0 18px; font-size:13px; color:#94a3b8;">Masukkan License Key untuk mengaktifkan aplikasi (maks. 2 perangkat).</p>
+      <input id="input-license-key" type="text" placeholder="Contoh: NEXUS-XXXX-XXXX"
+        style="width:100%; box-sizing:border-box; padding:12px; border-radius:10px; border:1px solid #475569; background:#0f172a; color:#fff; font-size:15px; text-align:center; text-transform:uppercase; letter-spacing:1px; margin-bottom:12px;" />
+      <button id="btn-activate-license" onclick="activateLicense()"
+        style="width:100%; padding:12px; border:none; border-radius:10px; background:#0ea5e9; color:#fff; font-size:15px; font-weight:bold; cursor:pointer; margin-bottom:10px;">
+        Aktifkan Lisensi
+      </button>
+      <a href="https://wa.me/6283169874092?text=Halo%20Admin%2C%20saya%20mau%20beli%20lisensi%20Nexus%20POS" target="_blank"
+        style="display:block; width:100%; box-sizing:border-box; padding:11px; border-radius:10px; background:#16a34a; color:#fff; font-size:14px; font-weight:bold; text-decoration:none;">
+        <i class="fa-brands fa-whatsapp mr-1"></i> Beli Lisensi via WhatsApp
+      </a>
+      <p id="license-msg" style="margin:12px 0 0; font-size:13px; min-height:18px; color:#f87171;"></p>
+    </div>
+  </div>
+
+  <!-- HEADER -->
+  <header class="bg-[#0D47E6] sticky top-0 z-40 px-4 py-3.5 flex items-center justify-between shadow-lg">
+    <div class="flex items-center gap-3">
+      <button onclick="toggleSidebar(true)" class="w-9 h-9 rounded-lg bg-white/15 flex items-center justify-center active:scale-95">
+        <i class="fa-solid fa-bars text-white"></i>
+      </button>
+      <div>
+        <h1 id="hdr-store-name" class="font-bold text-base leading-none text-white">NEXUS POS</h1>
+        <p id="hdr-subtitle" class="text-[11px] text-blue-100 mt-0.5">Kasir</p>
+      </div>
+    </div>
+    <button onclick="openModal('modal-account')" class="text-[11px] font-semibold px-2.5 py-1.5 rounded-full bg-white/15 text-white flex items-center gap-1.5">
+      <i class="fa-solid fa-user-shield text-[10px]"></i>
+      <span id="role-badge">Akun</span>
+    </button>
+  </header>
+
+  <!-- OVERLAY SIDEBAR -->
+  <div id="sidebar-overlay" onclick="toggleSidebar(false)" class="fixed inset-0 bg-black/60 z-50 hidden"></div>
+
+  <!-- SIDEBAR -->
+  <aside id="sidebar" class="drawer fixed top-0 left-0 bottom-0 w-72 bg-[#12161C] border-r border-gray-800 z-50 -translate-x-full flex flex-col">
+    <div class="bg-[#0D47E6] p-5 flex items-center justify-between">
+      <div>
+        <h2 id="sb-store-name" class="font-bold text-white text-lg">NEXUS POS</h2>
+        <p id="sb-role-info" class="text-xs text-blue-100 mt-0.5">Belum login</p>
+      </div>
+      <button onclick="toggleSidebar(false)" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+    </div>
+
+    <nav class="flex-1 p-3 space-y-1 overflow-y-auto">
+      <button onclick="navigate('pos')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-left hover:bg-gray-800/70" data-page="pos">
+        <i class="fa-solid fa-cash-register w-5 text-blue-400"></i> Kasir (Utama)
+      </button>
+      <button onclick="navigate('products')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-left hover:bg-gray-800/70" data-page="products">
+        <i class="fa-solid fa-box-open w-5 text-emerald-400"></i> Daftar Produk
+        <span class="owner-lock ml-auto text-[10px] text-amber-400 hidden"><i class="fa-solid fa-lock"></i></span>
+      </button>
+      <button onclick="navigate('reports')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-left hover:bg-gray-800/70" data-page="reports">
+        <i class="fa-solid fa-chart-line w-5 text-purple-400"></i> Laporan Penjualan
+      </button>
+      <button onclick="navigate('history')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-left hover:bg-gray-800/70" data-page="history">
+        <i class="fa-solid fa-clock-rotate-left w-5 text-amber-400"></i> Riwayat Transaksi
+      </button>
+      <button onclick="navigate('settings')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-left hover:bg-gray-800/70" data-page="settings">
+        <i class="fa-solid fa-gear w-5 text-gray-400"></i> Toko, Akun & Backup
+        <span class="owner-lock ml-auto text-[10px] text-amber-400 hidden"><i class="fa-solid fa-lock"></i></span>
+      </button>
+
+      <!-- MENU PRINTER BLUETOOTH -->
+      <div class="mt-2 pt-3 px-2 border-t border-gray-800">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-semibold text-gray-200 flex items-center gap-2">
+            <i class="fa-solid fa-print text-sky-400"></i> Printer Thermal
+          </span>
+          <span id="bt-status-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-red-500/20 text-red-400 font-semibold">Terputus</span>
+        </div>
+        <select id="bt-printer-select" onchange="onSelectPrinter()" class="w-full bg-[#0B0E11] border border-gray-700 text-gray-200 text-xs rounded-lg p-2 mb-2 focus:outline-none focus:border-blue-500">
+          <option value="">-- Pilih Printer Bluetooth --</option>
+        </select>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button onclick="connectPrinterBT()" class="bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-semibold py-2 rounded-lg">Scan / Connect</button>
+          <button onclick="testPrintThermal()" class="bg-gray-700 hover:bg-gray-600 text-white text-[11px] font-semibold py-2 rounded-lg">Tes Print</button>
+        </div>
+      </div>
+
+      <!-- MENU ABOUT ME -->
+      <div class="mt-2 pt-2 border-t border-gray-800">
+        <button onclick="toggleSidebar(false); openModal('modal-about')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-left hover:bg-gray-800/70">
+          <i class="fa-solid fa-circle-info w-5 text-sky-400"></i> About Me
+        </button>
+      </div>
+    </nav>
+
+    <div class="p-3 border-t border-gray-800 space-y-2">
+      <button onclick="toggleSidebar(false); openResetPasswordModal()" class="w-full py-2 px-3 rounded-xl bg-gray-800/70 hover:bg-gray-700 text-xs font-semibold text-amber-300 flex items-center justify-center gap-2">
+        <i class="fa-solid fa-key"></i> Ganti Password
+      </button>
+      <button onclick="toggleSidebar(false); openModal('modal-account')" class="w-full py-2.5 px-3 rounded-xl bg-gray-800 hover:bg-gray-700 text-xs font-semibold text-white flex items-center justify-center gap-2">
+        <i class="fa-solid fa-right-left"></i> Ganti Akun
+      </button>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="max-w-lg mx-auto px-3.5 pt-3.5">
+
+    <!-- PAGE 1: KASIR (HOME) -->
+    <section id="page-pos" class="page">
+      <div class="relative mb-3">
+        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
+        <input id="pos-search" oninput="renderPosGrid()" type="text" placeholder="Cari produk..." class="w-full bg-[#161B22] border border-gray-800 rounded-xl pl-9 pr-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-blue-500">
+      </div>
+      <div id="pos-categories" class="flex gap-2 overflow-x-auto no-scrollbar pb-2 mb-2"></div>
+      <div id="pos-grid" class="grid grid-cols-2 gap-2.5"></div>
+    </section>
+
+    <!-- PAGE 2: DAFTAR PRODUK -->
+    <section id="page-products" class="page hidden">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="font-bold text-base">Daftar Produk</h2>
+        <button onclick="openProductModal()" class="bg-[#0D47E6] text-white text-xs font-semibold px-3.5 py-2 rounded-xl flex items-center gap-1.5">
+          <i class="fa-solid fa-plus"></i> Tambah
+        </button>
+      </div>
+      <div id="product-list" class="space-y-2.5"></div>
+    </section>
+
+    <!-- PAGE 3: LAPORAN PENJUALAN -->
+    <section id="page-reports" class="page hidden">
+      <div class="bg-[#161B22] p-1 rounded-xl flex gap-1 mb-3 border border-gray-800">
+        <button onclick="setReportTab('harian')" data-rtab="harian" class="rtab flex-1 py-2 text-xs font-semibold rounded-lg bg-[#0D47E6] text-white">Harian</button>
+        <button onclick="setReportTab('bulanan')" data-rtab="bulanan" class="rtab flex-1 py-2 text-xs font-semibold rounded-lg text-gray-400">Bulanan</button>
+        <button onclick="setReportTab('tahunan')" data-rtab="tahunan" class="rtab flex-1 py-2 text-xs font-semibold rounded-lg text-gray-400">Tahunan</button>
+        <button onclick="setReportTab('custom')" data-rtab="custom" class="rtab flex-1 py-2 text-xs font-semibold rounded-lg text-gray-400">Custom</button>
+      </div>
+
+      <div id="custom-date-box" class="hidden grid grid-cols-2 gap-2 mb-3 bg-[#161B22] p-3 rounded-xl border border-gray-800">
+        <div>
+          <label class="text-[10px] text-gray-400 block mb-1">Dari Tanggal</label>
+          <input id="rep-start" type="date" onchange="renderReports()" class="w-full bg-[#0B0E11] border border-gray-700 rounded-lg px-2 py-1.5 text-xs text-white">
+        </div>
+        <div>
+          <label class="text-[10px] text-gray-400 block mb-1">Sampai Tanggal</label>
+          <input id="rep-end" type="date" onchange="renderReports()" class="w-full bg-[#0B0E11] border border-gray-700 rounded-lg px-2 py-1.5 text-xs text-white">
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5 mb-3">
+        <div class="bg-[#161B22] border border-gray-800 p-3.5 rounded-xl">
+          <span class="text-[10px] text-gray-400 uppercase font-semibold">Total Omzet</span>
+          <p id="rep-omzet" class="text-base font-bold text-emerald-400 mt-1">Rp 0</p>
+        </div>
+        <div class="bg-[#161B22] border border-gray-800 p-3.5 rounded-xl">
+          <span class="text-[10px] text-gray-400 uppercase font-semibold">Total Transaksi</span>
+          <p id="rep-count" class="text-base font-bold text-blue-400 mt-1">0 Trx</p>
+        </div>
+      </div>
+
+      <button onclick="downloadReportPDF()" class="w-full bg-[#0D47E6] hover:bg-blue-700 text-white font-semibold py-3 rounded-xl text-sm flex items-center justify-center gap-2 mb-3 shadow-lg">
+        <i class="fa-solid fa-file-pdf"></i> Unduh Laporan PDF
+      </button>
+
+      <div class="bg-[#161B22] border border-gray-800 rounded-xl overflow-hidden">
+        <div class="px-3.5 py-2.5 border-b border-gray-800 bg-[#1A202C] flex justify-between items-center">
+          <span id="rep-label" class="text-xs font-bold text-gray-300">Rincian</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-gray-900/60 text-gray-400 uppercase text-[10px] border-b border-gray-800">
+              <tr>
+                <th class="px-3 py-2.5">Waktu/ID</th>
+                <th class="px-2 py-2.5">Item</th>
+                <th class="px-2 py-2.5 text-center">Bayar</th>
+                <th class="px-3 py-2.5 text-right">Total</th>
+              </tr>
+            </thead>
+            <tbody id="rep-tbody" class="divide-y divide-gray-800/70"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 4: RIWAYAT TRANSAKSI -->
+    <section id="page-history" class="page hidden">
+      <h2 class="font-bold text-base mb-3">Riwayat Transaksi</h2>
+      <div id="history-list" class="space-y-2.5"></div>
+    </section>
+
+    <!-- PAGE 5: PENGATURAN TOKO, AKUN & BACKUP -->
+    <section id="page-settings" class="page hidden space-y-4">
+      <div class="bg-[#161B22] border border-gray-800 rounded-xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold text-sm text-white"><i class="fa-solid fa-users text-amber-400 mr-1.5"></i> Manajemen Akun</h2>
+          <button onclick="openRegisterModal(false)" class="bg-[#0D47E6] text-white text-[11px] font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1">
+            <i class="fa-solid fa-user-plus"></i> Daftar Akun
+          </button>
+        </div>
+        <p class="text-[11px] text-gray-400">Tidak ada akun default. Gunakan tombol Daftar Akun untuk menambah Owner atau Karyawan.</p>
+        <div id="account-list" class="space-y-2"></div>
+      </div>
+
+      <div class="bg-[#161B22] border border-gray-800 rounded-xl p-4 space-y-3">
+        <h2 class="font-bold text-sm text-white"><i class="fa-solid fa-store text-blue-400 mr-1.5"></i> Profil Toko (Struk & PDF)</h2>
+        <div>
+          <label class="text-[11px] text-gray-400 block mb-1">Nama Toko</label>
+          <input id="set-name" type="text" class="w-full bg-[#0B0E11] border border-gray-700 rounded-lg px-3 py-2 text-sm text-white">
+        </div>
+        <div>
+          <label class="text-[11px] text-gray-400 block mb-1">Alamat</label>
+          <input id="set-address" type="text" class="w-full bg-[#0B0E11] border border-gray-700 rounded-lg px-3 py-2 text-sm text-white">
+        </div>
+        <div>
+          <label class="text-[11px] text-gray-400 block mb-1">No. HP / WhatsApp</label>
+          <input id="set-phone" type="text" class="w-full bg-[#0B0E11] border border-gray-700 rounded-lg px-3 py-2 text-sm text-white">
+        </div>
+        <div>
+          <label class="text-[11px] text-gray-400 block mb-1">Catatan Kaki Struk</label>
+          <input id="set-footer" type="text" class="w-full bg-[#0B0E11] border border-gray-700 rounded-lg px-3 py-2 text-sm text-white">
+        </div>
+        <button onclick="saveStoreSettings()" class="w-full bg-[#0D47E6] py-2.5 rounded-xl text-sm font-semibold text-white">Simpan Profil Toko</button>
+      </div>
+
+      <!-- PENGATURAN LISENSI -->
+      <div class="bg-[#161B22] border border-gray-800 rounded-xl p-4 space-y-2.5">
+        <h2 class="font-bold text-sm text-white"><i class="fa-solid fa-key text-amber-400 mr-1.5"></i> Pengaturan Lisensi</h2>
+        <p class="text-[11px] text-gray-400">Key Aktif: <span id="active-license-display" class="text-sky-400 font-mono font-bold">-</span></p>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="gantiLisensi()" class="bg-[#0D47E6] hover:bg-blue-700 py-2.5 rounded-xl text-xs font-semibold text-white">
+            <i class="fa-solid fa-right-left mr-1"></i> Ganti Lisensi
+          </button>
+          <button onclick="hapusLisensi()" class="bg-red-900/50 hover:bg-red-800/70 py-2.5 rounded-xl text-xs font-semibold text-red-300">
+            <i class="fa-solid fa-trash mr-1"></i> Hapus Lisensi
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-[#161B22] border border-gray-800 rounded-xl p-4 space-y-2.5">
+        <h2 class="font-bold text-sm text-white"><i class="fa-solid fa-database text-emerald-400 mr-1.5"></i> Backup & Restore Data</h2>
+        <p class="text-[11px] text-gray-400">Simpan cadangan produk, akun & transaksi agar aman saat ganti HP.</p>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="exportBackup()" class="bg-emerald-600 hover:bg-emerald-700 py-2.5 rounded-xl text-xs font-semibold text-white">
+            <i class="fa-solid fa-download mr-1"></i> Backup JSON
+          </button>
+          <label class="bg-gray-700 hover:bg-gray-600 py-2.5 rounded-xl text-xs font-semibold text-white text-center cursor-pointer">
+            <i class="fa-solid fa-upload mr-1"></i> Restore JSON
+            <input type="file" accept=".json" onchange="importBackup(event)" class="hidden">
+          </label>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FLOATING CART BAR -->
+  <div id="cart-bar" class="fixed bottom-3 left-3.5 right-3.5 max-w-lg mx-auto z-30 hidden">
+    <button onclick="openCheckout()" class="w-full bg-[#0D47E6] text-white rounded-2xl px-4 py-3.5 shadow-2xl flex items-center justify-between active:scale-[0.98]">
+      <div class="flex items-center gap-2.5">
+        <span id="cart-count" class="bg-white text-[#0D47E6] font-extrabold text-xs px-2.5 py-1 rounded-full">0</span>
+        <span class="text-sm font-semibold">Lihat Pesanan</span>
+      </div>
+      <span id="cart-total" class="font-bold text-base">Rp 0</span>
+    </button>
+  </div>
+
+  <!-- MODAL: CHECKOUT -->
+  <div id="modal-checkout" class="fixed inset-0 bg-black/75 z-50 hidden items-end sm:items-center justify-center">
+    <div class="bg-[#161B22] w-full max-w-lg rounded-t-2xl sm:rounded-2xl max-h-[90vh] flex flex-col border border-gray-800">
+      <div class="p-4 border-b border-gray-800 flex items-center justify-between">
+        <h3 class="font-bold text-base">Checkout & Pembayaran</h3>
+        <button onclick="closeModal('modal-checkout')" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <div class="p-4 overflow-y-auto space-y-3 flex-1">
+        <div id="checkout-items" class="space-y-2"></div>
+        <div class="grid grid-cols-2 gap-2 pt-2 border-t border-gray-800">
+          <div>
+            <label class="text-[10px] text-gray-400 block mb-1">Diskon (Rp)</label>
+            <input id="co-discount" type="number" value="0" min="0" oninput="updateCheckoutTotals()" class="w-full bg-[#0B0E11] border border-gray-700 rounded-lg px-3 py-2 text-sm text-white">
+          </div>
+          <div>
+            <label class="text-[10px] text-gray-400 block mb-1">Metode Bayar</label>
+            <select id="co-method" onchange="updateCheckoutTotals()" class="w-full bg-[#0B0E11] border border-gray-700 rounded-lg px-3 py-2 text-sm text-white">
+              <option value="Tunai">Tunai</option>
+              <option value="QRIS">QRIS</option>
+              <option value="Transfer">Transfer</option>
+            </select>
+          </div>
+        </div>
+        <div id="cash-box" class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-[10px] text-gray-400 block mb-1">Uang Diterima (Rp)</label>
+            <input id="co-paid" type="number" placeholder="0" oninput="updateCheckoutTotals()" class="w-full bg-[#0B0E11] border border-gray-700 rounded-lg px-3 py-2 text-sm text-white">
+          </div>
+          <div>
+            <label class="text-[10px] text-gray-400 block mb-1">Kembalian</label>
+            <div id="co-change" class="bg-[#0B0E11] border border-gray-800 rounded-lg px-3 py-2 text-sm font-bold text-emerald-400">Rp 0</div>
+          </div>
+        </div>
+        <div>
+          <label class="text-[10px] text-gray-400 block mb-1">Catatan (Opsional)</label>
+          <input id="co-note" type="text" placeholder="Contoh: Tanpa es, pedas sedang" class="w-full bg-[#0B0E11] border border-gray-700 rounded-lg px-3 py-2 text-xs text-white">
+        </div>
+        <div class="bg-[#0B0E11] p-3 rounded-xl flex justify-between items-center border border-gray-800">
+          <span class="text-xs text-gray-400">Total Bayar</span>
+          <span id="co-final-total" class="text-lg font-extrabold text-white">Rp 0</span>
+        </div>
+      </div>
+      <div class="p-4 border-t border-gray-800 flex gap-2">
+        <button onclick="clearCart(); closeModal('modal-checkout')" class="px-4 py-3 rounded-xl bg-red-900/40 text-red-400 font-semibold text-xs">Batal</button>
+        <button onclick="completeTransaction()" class="flex-1 bg-[#0D47E6] py-3 rounded-xl text-white font-bold text-sm">
+          <i class="fa-solid fa-check mr-1"></i> Proses & Struk
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: STRUK / PRINT -->
+  <div id="modal-receipt" class="fixed inset-0 bg-black/75 z-50 hidden items-center justify-center p-4">
+    <div class="bg-[#161B22] w-full max-w-sm rounded-2xl border border-gray-800 overflow-hidden">
+      <div class="p-3.5 border-b border-gray-800 flex justify-between items-center">
+        <h3 class="font-bold text-sm">Struk Transaksi</h3>
+        <button onclick="closeModal('modal-receipt')" class="text-gray-400"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="p-4">
+        <pre id="receipt-text" class="bg-white text-black font-mono text-[11px] p-3.5 rounded-lg whitespace-pre-wrap leading-relaxed max-h-72 overflow-y-auto"></pre>
+        <div class="grid grid-cols-2 gap-2 mt-3">
+          <button onclick="printBluetoothOrShare()" class="bg-[#0D47E6] py-2.5 rounded-xl text-xs font-semibold text-white">
+            <i class="fa-solid fa-print mr-1"></i> Print / BT
+          </button>
+          <button onclick="shareReceiptWA()" class="bg-emerald-600 py-2.5 rounded-xl text-xs font-semibold text-white">
+            <i class="fa-brands fa-whatsapp mr-1"></i> Kirim WA
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ABOUT ME -->
+  <div id="modal-about" class="fixed inset-0 bg-black/75 z-50 hidden items-center justify-center p-4">
+    <div class="bg-[#161B22] border border-gray-800 rounded-2xl p-5 w-full max-w-xs text-center space-y-3">
+      <h3 class="text-lg font-bold text-sky-400">About Me</h3>
+      <div class="text-sm text-gray-300 space-y-1">
+        <p><span class="text-gray-400">Founder :</span> <strong>AbudDev</strong></p>
+        <p><span class="text-gray-400">Company :</span> <strong>NexusGrupID</strong></p>
+      </div>
+      <div class="space-y-2 pt-2">
+        <a href="https://x.com/NexusGrupID" target="_blank" class="w-full py-2.5 rounded-xl bg-black border border-gray-700 text-white text-xs font-semibold flex items-center justify-center gap-2">
+          <i class="fa-brands fa-x-twitter"></i> @NexusGrupID
+        </a>
+        <a href="https://wa.me/6283169874092" target="_blank" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center justify-center gap-2">
+          <i class="fa-brands fa-whatsapp"></i> WhatsApp (083169874092)
+        </a>
+      </div>
+      <button onclick="closeModal('modal-about')" class="w-full py-2 rounded-xl bg-gray-800 text-gray-300 text-xs font-semibold">Tutup</button>
+    </div>
+  </div>
+
+  <!-- MODAL: TAMBAH/EDIT PRODUK -->
+  <div id="modal-product" class="fixed inset-0 bg-black/75 z-50 hidden items-center justify-center p-4">
+    <div class="bg-[#161B22] w-full max-w-sm rounded-2xl border border-gray-800 p-4 space-y-3">
+      <div class="flex justify-between items-center">
+        <h3 id="prod-modal-title" class="font-bold text-base">Tambah Produk</h3>
+        <button onclick="closeModal('modal-product')" class="text-gray-400"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <input type="hidden" id="prod-id">
+      <div>
+        <label class="text-[11px] text-gray-400 block mb-1">Nama Produk</label>
+        <input id="prod-name" type="text" placeholder="Contoh: Kopi Susu" class="w-full bg-[#0B0E11] border border-gray-700 rounded-lg px-3 py-2 text-sm text-white">
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="text-[11px] text-gray-400 block mb-1">Harga (Rp)</label>
+          <input id="prod-price" type="number" placeholder="15000" class="w-full bg-[#0B0E11] border border-gray-700 rounded-lg px-3 py-2 text-sm text-white">
+        </div>
+        <div>
+          <label class="text-[11px] text-gray-400 block mb-1">Kategori</label>
+          <select id="prod-category" class="w-full bg-[#0B0E11] border border-gray-700 rounded-lg px-3 py-2 text-sm text-white">
+            <option value="Makanan">Makanan</option>
+            <option value="Minuman">Minuman</option>
+            <option value="Camilan">Camilan</option>
+            <option value="Lainnya">Lainnya</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label class="text-[11px] text-gray-400 block mb-1">Foto Produk (otomatis dikompres)</label>
+        <div class="flex items-center gap-3">
+          <img id="prod-img-preview" src="" class="w-14 h-14 rounded-lg object-cover bg-[#0B0E11] border border-gray-700 hidden">
+          <label class="flex-1 bg-gray-800 hover:bg-gray-700 border border-dashed border-gray-600 rounded-lg py-2.5 text-center text-xs text-gray-300 cursor-pointer">
+            <i class="fa-solid fa-image mr-1"></i> Pilih Gambar
+            <input type="file" accept="image/*" onchange="handleProductImage(event)" class="hidden">
+          </label>
+        </div>
+      </div>
+      <button onclick="saveProduct()" class="w-full bg-[#0D47E6] py-2.5 rounded-xl text-sm font-bold text-white">Simpan Produk</button>
+    </div>
+  </div>
+
+  <!-- MODAL: LOGIN / SWITCH AKUN -->
+  <div id="modal-account" class="fixed inset-0 bg-black/75 z-50 hidden items-center justify-center p-4">
+    <div class="bg-[#161B22] w-full max-w-sm rounded-2xl border border-gray-800 p-4 space-y-3">
+      <div class="flex justify-between items-center">
+        <h3 class="font-bold text-base">Login / Switch Akun</h3>
+        <button onclick="closeModal('modal-account')" class="text-gray-400"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <input id="acc-id" type="text" placeholder="ID Akun" class="w-full bg-[#0B0E11] border border-gray-700 rounded-lg px-3 py-2 text-sm text-white">
+      <input id="acc-pass" type="password" placeholder="Password" class="w-full bg-[#0B0E11] border border-gray-700 rounded-lg px-3 py-2 text-sm text-white">
+      <button onclick="switchAccount()" class="w-full bg-[#0D47E6] py-2.5 rounded-xl text-sm font-bold text-white">Masuk</button>
+      <button onclick="closeModal('modal-account'); openResetPasswordModal()" class="w-full text-center text-xs text-amber-400 font-semibold pt-1">
+        Lupa / Ganti Password?
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL: REGISTER AKUN BARU -->
+  <div id="modal-register" class="fixed inset-0 bg-black/85 z-50 hidden items-center justify-center p-4">
+    <div class="bg-[#161B22] w-full max-w-sm rounded-2xl border border-gray-800 p-4 space-y-3">
+      <div class="flex justify-between items-center">
+        <h3 id="reg-modal-title" class="font-bold text-base">Daftar Akun Baru</h3>
+        <button id="reg-close-btn" onclick="closeModal('modal-register')" class="text-gray-400"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <p id="reg-setup-note" class="text-[11px] text-blue-300 hidden">Belum ada akun terdaftar. Buat akun Owner pertama Anda untuk mulai menggunakan Nexus POS.</p>
+      <div>
+        <label class="text-[11px] text-gray-400 block mb-1">Jenis Akun</label>
+        <select id="reg-role" class="w-full bg-[#0B0E11] border border-gray-700 rounded-lg px-3 py-2 text-sm text-white">
+          <option value="staff">Karyawan (Kasir Terbatas)</option>
+          <option value="owner">Owner (Akses Penuh)</option>
+        </select>
+      </div>
+      <div>
+        <label class="text-[11px] text-gray-400 block mb-1">ID Akun</label>
+        <input id="reg-id" type="text" placeholder="Contoh: asep / abud" class="w-full bg-[#0B0E11] border border-gray-700 rounded-lg px-3 py-2 text-sm text-white">
+      </div>
+      <div>
+        <label class="text-[11px] text-gray-400 block mb-1">Tanggal, Bulan & Tahun Lahir (Verifikasi)</label>
+        <input id="reg-dob" type="date" class="w-full bg-[#0B0E11] border border-gray-700 rounded-lg px-3 py-2 text-sm text-white">
+      </div>
+      <div>
+        <label class="text-[11px] text-gray-400 block mb-1">Password</label>
+        <input id="reg-pass" type="text" placeholder="Buat password" class="w-full bg-[#0B0E11] border border-gray-700 rounded-lg px-3 py-2 text-sm text-white">
+      </div>
+      <button onclick="registerAccount()" class="w-full bg-[#0D47E6] py-2.5 rounded-xl text-sm font-bold text-white">Simpan Akun</button>
+    </div>
+  </div>
+
+  <!-- MODAL: GANTI / RESET PASSWORD -->
+  <div id="modal-reset-pass" class="fixed inset-0 bg-black/75 z-50 hidden items-center justify-center p-4">
+    <div class="bg-[#161B22] w-full max-w-sm rounded-2xl border border-gray-800 p-4 space-y-3">
+      <div class="flex justify-between items-center">
+        <h3 class="font-bold text-base">Ganti / Reset Password</h3>
+        <button onclick="closeModal('modal-reset-pass')" class="text-gray-400"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <p class="text-[11px] text-gray-400">Verifikasi menggunakan Tanggal, Bulan & Tahun Lahir saat registrasi.</p>
+      <div>
+        <label class="text-[11px] text-gray-400 block mb-1">ID Akun</label>
+        <input id="rst-id" type="text" placeholder="Masukkan ID akun" class="w-full bg-[#0B0E11] border border-gray-700 rounded-lg px-3 py-2 text-sm text-white">
+      </div>
+      <div>
+        <label class="text-[11px] text-gray-400 block mb-1">Tanggal Lahir (Verifikasi)</label>
+        <input id="rst-dob" type="date" class="w-full bg-[#0B0E11] border border-gray-700 rounded-lg px-3 py-2 text-sm text-white">
+      </div>
+      <div>
+        <label class="text-[11px] text-gray-400 block mb-1">Password Baru</label>
+        <input id="rst-new-pass" type="text" placeholder="Masukkan password baru" class="w-full bg-[#0B0E11] border border-gray-700 rounded-lg px-3 py-2 text-sm text-white">
+      </div>
+      <button onclick="resetPassword()" class="w-full bg-amber-500 hover:bg-amber-600 text-black py-2.5 rounded-xl text-sm font-bold">Simpan Password Baru</button>
+    </div>
+  </div>
+
+  <script>
+    // ====== KONFIGURASI SUPABASE LISENSI ======
+    const SUPABASE_URL = 'https://blexhrvdjfjbcwufecay.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_mPVToRhs-z7jJ7L5czFjXg_NyiO_uqQ';
+
+    function getDeviceId() {
+      if (window.AndroidBridge && typeof window.AndroidBridge.getDeviceId === 'function') {
+        return window.AndroidBridge.getDeviceId();
+      }
+      let id = localStorage.getItem('nexus_device_id');
+      if (!id) {
+        id = 'DEV-' + Math.random().toString(36).substring(2, 10).toUpperCase() + '-' + Date.now().toString(36).toUpperCase();
+        localStorage.setItem('nexus_device_id', id);
+      }
+      return id;
+    }
+
+    function checkLicenseOnStart() {
+      const savedKey = localStorage.getItem('nexus_license_key');
+      const screen = document.getElementById('license-screen');
+      screen.style.display = savedKey ? 'none' : 'flex';
+      refreshLicenseDisplay();
+    }
+
+    function refreshLicenseDisplay() {
+      const el = document.getElementById('active-license-display');
+      if (el) el.textContent = localStorage.getItem('nexus_license_key') || 'Belum aktif';
+    }
+
+    function gantiLisensi() {
+      document.getElementById('input-license-key').value = '';
+      document.getElementById('license-msg').textContent = '';
+      document.getElementById('license-screen').style.display = 'flex';
+    }
+
+    function hapusLisensi() {
+      if (!confirm('Hapus lisensi dari perangkat ini?')) return;
+      localStorage.removeItem('nexus_license_key');
+      localStorage.removeItem('nexus_license_buyer');
+      refreshLicenseDisplay();
+      gantiLisensi();
+    }
+
+    async function activateLicense() {
+      const input = document.getElementById('input-license-key');
+      const btn = document.getElementById('btn-activate-license');
+      const msg = document.getElementById('license-msg');
+      const key = (input.value || '').trim().toUpperCase();
+      const deviceId = getDeviceId();
+
+      if (!key) {
+        msg.style.color = '#f87171';
+        msg.textContent = 'License Key tidak boleh kosong.';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Memeriksa...';
+      msg.style.color = '#94a3b8';
+      msg.textContent = 'Menghubungkan ke server lisensi...';
+
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/activate_license`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'apikey': SUPABASE_KEY,
+            'Authorization': `Bearer ${SUPABASE_KEY}`
+          },
+          body: JSON.stringify({ p_key: key, p_device: deviceId })
+        });
+        const data = await res.json();
+
+        if (data && data.ok) {
+          localStorage.setItem('nexus_license_key', key);
+          localStorage.setItem('nexus_license_buyer', data.buyer || '');
+          refreshLicenseDisplay();
+          msg.style.color = '#4ade80';
+          msg.textContent = data.msg;
+          setTimeout(() => {
+            document.getElementById('license-screen').style.display = 'none';
+          }, 900);
+        } else {
+          msg.style.color = '#f87171';
+          msg.textContent = (data && data.msg) || 'Aktivasi gagal. Periksa License Key kamu.';
+        }
+      } catch (err) {
+        msg.style.color = '#f87171';
+        msg.textContent = 'Gagal terhubung ke server. Pastikan koneksi internet aktif.';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Aktifkan Lisensi';
+      }
+    }
+
+    // ====== PRINTER BLUETOOTH ======
+    let connectedPrinter = localStorage.getItem('nexus_bt_printer') || '';
+
+    function updatePrinterBadge(connected) {
+      const badge = document.getElementById('bt-status-badge');
+      if (!badge) return;
+      if (connected) {
+        badge.textContent = 'Terhubung';
+        badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-semibold';
+      } else {
+        badge.textContent = 'Terputus';
+        badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-red-500/20 text-red-400 font-semibold';
+      }
+    }
+
+    function onSelectPrinter() {
+      const select = document.getElementById('bt-printer-select');
+      connectedPrinter = select.value || '';
+      localStorage.setItem('nexus_bt_printer', connectedPrinter);
+      updatePrinterBadge(!!connectedPrinter);
+    }
+
+    function connectPrinterBT() {
+      const select = document.getElementById('bt-printer-select');
+      if (window.AndroidBridge && typeof window.AndroidBridge.getPairedPrinters === 'function') {
+        try {
+          const list = JSON.parse(window.AndroidBridge.getPairedPrinters() || '[]');
+          select.innerHTML = '<option value="">-- Pilih Printer Bluetooth --</option>';
+          list.forEach(p => {
+            const opt = document.createElement('option');
+            opt.value = p.address;
+            opt.textContent = p.name;
+            if (p.address === connectedPrinter) opt.selected = true;
+            select.appendChild(opt);
+          });
+          if (!connectedPrinter && list.length > 0) {
+            connectedPrinter = list[0].address;
+            select.value = connectedPrinter;
+            localStorage.setItem('nexus_bt_printer', connectedPrinter);
+          }
+          updatePrinterBadge(!!connectedPrinter);
+        } catch (e) {
+          alert('Gagal membaca daftar printer Bluetooth.');
+        }
+      } else {
+        alert('Fitur scan Bluetooth penuh aktif saat sudah dibungkus jadi APK Android.');
+      }
+    }
+
+    function testPrintThermal() {
+      const text = `${state.store.name}\n--------------------------------\nTes Print Thermal 58mm\nStatus: BERHASIL!\n--------------------------------\n\n\n`;
+      if (window.AndroidPrint && window.AndroidPrint.printText) {
+        window.AndroidPrint.printText(text);
+        return;
+      }
+      if (window.AndroidBridge && typeof window.AndroidBridge.printThermal === 'function') {
+        window.AndroidBridge.printThermal(text);
+        return;
+      }
+      alert('Simulasi Tes Print:\n\n' + text);
+    }
+
+    // ====== CORE POS ======
+    const DB_KEY = 'nexus_pos_data_v3';
+    let currentPage = 'pos';
+    let activeCategory = 'Semua';
+    let reportTab = 'harian';
+    let cart = [];
+    let tempProductImg = '';
+    let lastReceiptText = '';
+    let isFirstSetup = false;
+
+    let state = JSON.parse(localStorage.getItem(DB_KEY)) || {
+      store: {
+        name: 'NEXUS POS',
+        address: 'Bandung, Jawa Barat',
+        phone: '0812-0000-0000',
+        footer: 'Terima kasih atas kunjungan Anda!'
+      },
+      activeUser: null,
+      accounts: [],
+      products: [
+        { id: 1, name: 'Kopi Hitam Robusta', price: 12000, category: 'Minuman', img: '' },
+        { id: 2, name: 'Kopi Susu Gula Aren', price: 18000, category: 'Minuman', img: '' },
+        { id: 3, name: 'Nasi Goreng Spesial', price: 25000, category: 'Makanan', img: '' },
+        { id: 4, name: 'Tahu Walik Crispy', price: 15000, category: 'Camilan', img: '' }
+      ],
+      transactions: []
+    };
+
+    function saveState() {
+      localStorage.setItem(DB_KEY, JSON.stringify(state));
+    }
+
+    function isOwner() {
+      return state.activeUser && state.activeUser.role === 'owner';
+    }
+
+    function rp(n) {
+      return 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+    }
+
+    function todayISO() {
+      return new Date().toISOString().split('T')[0];
+    }
+
+    function toggleSidebar(open) {
+      const sb = document.getElementById('sidebar');
+      const ov = document.getElementById('sidebar-overlay');
+      if (open) {
+        sb.classList.remove('-translate-x-full');
+        ov.classList.remove('hidden');
+      } else {
+        sb.classList.add('-translate-x-full');
+        ov.classList.add('hidden');
+      }
+    }
+
+    function navigate(page) {
+      if ((page === 'products' || page === 'settings') && !isOwner()) {
+        alert('Akses dibatasi! Hanya akun Owner yang bisa membuka menu ini.');
+        toggleSidebar(false);
+        return;
+      }
+      currentPage = page;
+      document.querySelectorAll('.page').forEach(p => p.classList.add('hidden'));
+      document.getElementById('page-' + page).classList.remove('hidden');
+      toggleSidebar(false);
+      updateHeader();
+
+      if (page === 'pos') renderPosGrid();
+      if (page === 'products') renderProductList();
+      if (page === 'reports') renderReports();
+      if (page === 'history') renderHistory();
+      if (page === 'settings') { loadSettingsForm(); renderAccountList(); refreshLicenseDisplay(); }
+    }
+
+    window.handleAndroidBack = function() {
+      if (isFirstSetup) return 'BLOCK';
+      const openModals = document.querySelectorAll('[id^="modal-"]:not(.hidden)');
+      if (openModals.length > 0) {
+        openModals.forEach(m => m.classList.add('hidden'));
+        return 'MODAL_CLOSED';
+      }
+      if (!document.getElementById('sidebar').classList.contains('-translate-x-full')) {
+        toggleSidebar(false);
+        return 'SIDEBAR_CLOSED';
+      }
+      if (currentPage !== 'pos') {
+        navigate('pos');
+        return 'HOME';
+      }
+      return 'EXIT';
+    };
+
+    function updateHeader() {
+      document.getElementById('hdr-store-name').innerText = state.store.name;
+      document.getElementById('sb-store-name').innerText = state.store.name;
+      if (!state.activeUser) {
+        document.getElementById('role-badge').innerText = 'Daftar';
+        document.getElementById('sb-role-info').innerText = 'Belum ada akun';
+        document.getElementById('hdr-subtitle').innerText = 'Setup Awal';
+        return;
+      }
+      const roleName = isOwner() ? 'Owner' : 'Karyawan';
+      document.getElementById('role-badge').innerText = roleName;
+      document.getElementById('sb-role-info').innerText = `${state.activeUser.id} (${roleName})`;
+      const pageLabel = { pos: 'Kasir', products: 'Produk', reports: 'Laporan', history: 'Riwayat', settings: 'Pengaturan' }[currentPage];
+      document.getElementById('hdr-subtitle').innerText = `${pageLabel} • ${state.activeUser.id} (${roleName})`;
+      document.querySelectorAll('.owner-lock').forEach(el => {
+        el.classList.toggle('hidden', isOwner());
+      });
+    }
+
+    function openModal(id) {
+      const m = document.getElementById(id);
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeModal(id) {
+      if (id === 'modal-register' && isFirstSetup) return;
+      const m = document.getElementById(id);
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function renderCategories() {
+      const cats = ['Semua', ...new Set(state.products.map(p => p.category))];
+      const el = document.getElementById('pos-categories');
+      el.innerHTML = cats.map(c => `
+        <button onclick="activeCategory='${c}'; renderCategories(); renderPosGrid();"
+          class="px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition ${activeCategory === c ? 'bg-[#0D47E6] border-[#0D47E6] text-white' : 'bg-[#161B22] border-gray-800 text-gray-400'}">
+          ${c}
+        </button>
+      `).join('');
+    }
+
+    function renderPosGrid() {
+      const q = (document.getElementById('pos-search').value || '').toLowerCase();
+      const filtered = state.products.filter(p =>
+        (activeCategory === 'Semua' || p.category === activeCategory) &&
+        p.name.toLowerCase().includes(q)
+      );
+      const grid = document.getElementById('pos-grid');
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-2 text-center py-10 text-gray-500 text-xs">Produk tidak ditemukan</div>`;
+        return;
+      }
+      grid.innerHTML = filtered.map(p => {
+        const inCart = cart.find(c => c.id === p.id);
+        return `
+          <button onclick="addToCart(${p.id})" class="bg-[#161B22] border ${inCart ? 'border-blue-500' : 'border-gray-800'} rounded-2xl overflow-hidden text-left active:scale-[0.97] transition relative">
+            ${inCart ? `<span class="absolute top-2 right-2 bg-[#0D47E6] text-white text-[10px] font-bold w-6 h-6 rounded-full flex items-center justify-center shadow">${inCart.qty}</span>` : ''}
+            <div class="h-24 bg-[#1E2530] flex items-center justify-center overflow-hidden">
+              ${p.img ? `<img src="${p.img}" class="w-full h-full object-cover">` : `<i class="fa-solid fa-utensils text-2xl text-gray-600"></i>`}
+            </div>
+            <div class="p-2.5">
+              <p class="text-xs font-semibold text-gray-100 line-clamp-1">${p.name}</p>
+              <p class="text-xs font-bold text-blue-400 mt-1">${rp(p.price)}</p>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function addToCart(id) {
+      const prod = state.products.find(p => p.id === id);
+      if (!prod) return;
+      const existing = cart.find(c => c.id === id);
+      if (existing) existing.qty++;
+      else cart.push({ id: prod.id, name: prod.name, price: prod.price, qty: 1 });
+      updateCartBar();
+      renderPosGrid();
+    }
+
+    function changeQty(id, delta) {
+      const idx = cart.findIndex(c => c.id === id);
+      if (idx === -1) return;
+      cart[idx].qty += delta;
+      if (cart[idx].qty <= 0) cart.splice(idx, 1);
+      updateCartBar();
+      renderCheckoutItems();
+      updateCheckoutTotals();
+      renderPosGrid();
+      if (cart.length === 0) closeModal('modal-checkout');
+    }
+
+    function clearCart() {
+      cart = [];
+      updateCartBar();
+      renderPosGrid();
+    }
+
+    function updateCartBar() {
+      const bar = document.getElementById('cart-bar');
+      if (cart.length === 0) {
+        bar.classList.add('hidden');
+        return;
+      }
+      const totalQty = cart.reduce((s, c) => s + c.qty, 0);
+      const totalVal = cart.reduce((s, c) => s + (c.price * c.qty), 0);
+      document.getElementById('cart-count').innerText = totalQty;
+      document.getElementById('cart-total').innerText = rp(totalVal);
+      bar.classList.remove('hidden');
+    }
+
+    function openCheckout() {
+      if (cart.length === 0) return;
+      document.getElementById('co-discount').value = 0;
+      document.getElementById('co-paid').value = '';
+      document.getElementById('co-note').value = '';
+      renderCheckoutItems();
+      updateCheckoutTotals();
+      openModal('modal-checkout');
+    }
+
+    function renderCheckoutItems() {
+      document.getElementById('checkout-items').innerHTML = cart.map(c => `
+        <div class="flex items-center justify-between bg-[#0B0E11] px-3 py-2 rounded-xl border border-gray-800">
+          <div>
+            <p class="text-xs font-semibold text-white">${c.name}</p>
+            <p class="text-[10px] text-gray-400">${rp(c.price)} x ${c.qty}</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="changeQty(${c.id}, -1)" class="w-7 h-7 rounded-lg bg-gray-800 text-white text-xs">-</button>
+            <span class="text-xs font-bold w-4 text-center">${c.qty}</span>
+            <button onclick="changeQty(${c.id}, 1)" class="w-7 h-7 rounded-lg bg-[#0D47E6] text-white text-xs">+</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function updateCheckoutTotals() {
+      const subtotal = cart.reduce((s, c) => s + (c.price * c.qty), 0);
+      const discount = Math.max(0, Number(document.getElementById('co-discount').value) || 0);
+      const finalTotal = Math.max(0, subtotal - discount);
+      const method = document.getElementById('co-method').value;
+      document.getElementById('cash-box').classList.toggle('hidden', method !== 'Tunai');
+      document.getElementById('co-final-total').innerText = rp(finalTotal);
+
+      const paid = Number(document.getElementById('co-paid').value) || 0;
+      const change = Math.max(0, paid - finalTotal);
+      document.getElementById('co-change').innerText = rp(change);
+    }
+
+    function completeTransaction() {
+      const subtotal = cart.reduce((s, c) => s + (c.price * c.qty), 0);
+      const discount = Math.max(0, Number(document.getElementById('co-discount').value) || 0);
+      const total = Math.max(0, subtotal - discount);
+      const method = document.getElementById('co-method').value;
+      const paid = method === 'Tunai' ? (Number(document.getElementById('co-paid').value) || total) : total;
+      if (method === 'Tunai' && paid < total) {
+        alert('Uang diterima kurang dari total bayar!');
+        return;
+      }
+
+      const now = new Date();
+      const trx = {
+        id: 'TX-' + String(Date.now()).slice(-6),
+        date: todayISO(),
+        time: now.toTimeString().slice(0, 5),
+        timestamp: now.getTime(),
+        items: JSON.parse(JSON.stringify(cart)),
+        subtotal,
+        discount,
+        total,
+        method,
+        paid,
+        change: Math.max(0, paid - total),
+        note: document.getElementById('co-note').value.trim(),
+        cashier: state.activeUser ? `${state.activeUser.id} (${isOwner() ? 'Owner' : 'Karyawan'})` : 'Kasir'
+      };
+
+      state.transactions.unshift(trx);
+      saveState();
+      clearCart();
+      closeModal('modal-checkout');
+      showReceipt(trx);
+    }
+
+    function buildReceiptText(trx) {
+      const lines = [
+        state.store.name,
+        state.store.address,
+        'Telp: ' + state.store.phone,
+        '--------------------------------',
+        `ID     : ${trx.id}`,
+        `Waktu  : ${trx.date} ${trx.time}`,
+        `Kasir  : ${trx.cashier}`,
+        '--------------------------------'
+      ];
+      trx.items.forEach(i => {
+        lines.push(`${i.name}`);
+        lines.push(`  ${i.qty} x ${rp(i.price)} = ${rp(i.qty * i.price)}`);
+      });
+      lines.push('--------------------------------');
+      lines.push(`Subtotal  : ${rp(trx.subtotal)}`);
+      if (trx.discount > 0) lines.push(`Diskon    : -${rp(trx.discount)}`);
+      lines.push(`TOTAL     : ${rp(trx.total)}`);
+      lines.push(`Bayar (${trx.method}): ${rp(trx.paid)}`);
+      if (trx.method === 'Tunai') lines.push(`Kembali   : ${rp(trx.change)}`);
+      if (trx.note) lines.push(`Catatan   : ${trx.note}`);
+      lines.push('--------------------------------');
+      lines.push(state.store.footer);
+      return lines.join('\n');
+    }
+
+    function showReceipt(trx) {
+      lastReceiptText = buildReceiptText(trx);
+      document.getElementById('receipt-text').innerText = lastReceiptText;
+      openModal('modal-receipt');
+    }
+
+    function printBluetoothOrShare() {
+      if (window.AndroidPrint && window.AndroidPrint.printText) {
+        window.AndroidPrint.printText(lastReceiptText);
+        return;
+      }
+      if (window.AndroidBridge && typeof window.AndroidBridge.printThermal === 'function') {
+        window.AndroidBridge.printThermal(lastReceiptText);
+        return;
+      }
+      const w = window.open('', '_blank', 'width=320,height=600');
+      w.document.write(`<pre style="font-family:monospace;font-size:12px;">${lastReceiptText}</pre>`);
+      w.document.close();
+      w.print();
+    }
+
+    function shareReceiptWA() {
+      window.open('https://wa.me/?text=' + encodeURIComponent(lastReceiptText), '_blank');
+    }
+
+    function renderProductList() {
+      const el = document.getElementById('product-list');
+      if (state.products.length === 0) {
+        el.innerHTML = `<div class="text-center py-8 text-gray-500 text-xs">Belum ada produk</div>`;
+        return;
+      }
+      el.innerHTML = state.products.map(p => `
+        <div class="bg-[#161B22] border border-gray-800 rounded-xl p-3 flex items-center gap-3">
+          <div class="w-12 h-12 rounded-lg bg-[#1E2530] overflow-hidden flex items-center justify-center shrink-0">
+            ${p.img ? `<img src="${p.img}" class="w-full h-full object-cover">` : `<i class="fa-solid fa-box text-gray-500"></i>`}
+          </div>
+          <div class="flex-1 min-w-0">
+            <p class="text-sm font-semibold text-white truncate">${p.name}</p>
+            <p class="text-xs text-blue-400 font-bold">${rp(p.price)} <span class="text-[10px] text-gray-500 font-normal">• ${p.category}</span></p>
+          </div>
+          <div class="flex gap-1.5">
+            <button onclick="openProductModal(${p.id})" class="w-8 h-8 rounded-lg bg-gray-800 text-amber-400 text-xs"><i class="fa-solid fa-pen"></i></button>
+            <button onclick="deleteProduct(${p.id})" class="w-8 h-8 rounded-lg bg-red-900/40 text-red-400 text-xs"><i class="fa-solid fa-trash"></i></button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openProductModal(id = null) {
+      tempProductImg = '';
+      const preview = document.getElementById('prod-img-preview');
+      if (id) {
+        const p = state.products.find(x => x.id === id);
+        document.getElementById('prod-modal-title').innerText = 'Edit Produk';
+        document.getElementById('prod-id').value = p.id;
+        document.getElementById('prod-name').value = p.name;
+        document.getElementById('prod-price').value = p.price;
+        document.getElementById('prod-category').value = p.category;
+        tempProductImg = p.img || '';
+        if (tempProductImg) { preview.src = tempProductImg; preview.classList.remove('hidden'); }
+        else preview.classList.add('hidden');
+      } else {
+        document.getElementById('prod-modal-title').innerText = 'Tambah Produk';
+        document.getElementById('prod-id').value = '';
+        document.getElementById('prod-name').value = '';
+        document.getElementById('prod-price').value = '';
+        document.getElementById('prod-category').value = 'Makanan';
+        preview.classList.add('hidden');
+      }
+      openModal('modal-product');
+    }
+
+    function handleProductImage(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          const max = 240;
+          let w = img.width, h = img.height;
+          if (w > h && w > max) { h *= max / w; w = max; }
+          else if (h > max) { w *= max / h; h = max; }
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          tempProductImg = canvas.toDataURL('image/jpeg', 0.65);
+          const preview = document.getElementById('prod-img-preview');
+          preview.src = tempProductImg;
+          preview.classList.remove('hidden');
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function saveProduct() {
+      const id = document.getElementById('prod-id').value;
+      const name = document.getElementById('prod-name').value.trim();
+      const price = Number(document.getElementById('prod-price').value);
+      const category = document.getElementById('prod-category').value;
+      if (!name || !price) { alert('Nama dan harga wajib diisi!'); return; }
+
+      if (id) {
+        const idx = state.products.findIndex(p => p.id == id);
+        if (idx !== -1) state.products[idx] = { id: Number(id), name, price, category, img: tempProductImg };
+      } else {
+        state.products.push({ id: Date.now(), name, price, category, img: tempProductImg });
+      }
+      saveState();
+      closeModal('modal-product');
+      renderProductList();
+      renderCategories();
+      renderPosGrid();
+    }
+
+    function deleteProduct(id) {
+      if (!confirm('Hapus produk ini?')) return;
+      state.products = state.products.filter(p => p.id !== id);
+      saveState();
+      renderProductList();
+      renderCategories();
+      renderPosGrid();
+    }
+
+    function setReportTab(tab) {
+      reportTab = tab;
+      document.querySelectorAll('.rtab').forEach(b => {
+        const active = b.dataset.rtab === tab;
+        b.className = `rtab flex-1 py-2 text-xs font-semibold rounded-lg ${active ? 'bg-[#0D47E6] text-white' : 'text-gray-400'}`;
+      });
+      document.getElementById('custom-date-box').classList.toggle('hidden', tab !== 'custom');
+      renderReports();
+    }
+
+    function getFilteredTransactions() {
+      const today = todayISO();
+      const thisMonth = today.slice(0, 7);
+      const thisYear = today.slice(0, 4);
+      if (reportTab === 'harian') return state.transactions.filter(t => t.date === today);
+      if (reportTab === 'bulanan') return state.transactions.filter(t => t.date.startsWith(thisMonth));
+      if (reportTab === 'tahunan') return state.transactions.filter(t => t.date.startsWith(thisYear));
+      const s = document.getElementById('rep-start').value;
+      const e = document.getElementById('rep-end').value;
+      return state.transactions.filter(t => (!s || t.date >= s) && (!e || t.date <= e));
+    }
+
+    function renderReports() {
+      const list = getFilteredTransactions();
+      const totalOmzet = list.reduce((s, t) => s + t.total, 0);
+      document.getElementById('rep-omzet').innerText = rp(totalOmzet);
+      document.getElementById('rep-count').innerText = list.length + ' Trx';
+      document.getElementById('rep-label').innerText = `Rincian (${reportTab.toUpperCase()})`;
+
+      const tbody = document.getElementById('rep-tbody');
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="text-center py-6 text-gray-500">Belum ada transaksi di periode ini</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = list.map(t => `
+        <tr>
+          <td class="px-3 py-2.5"><div class="text-gray-200 font-medium">${t.date} ${t.time}</div><div class="text-[9px] text-gray-500">${t.id}</div></td>
+          <td class="px-2 py-2.5 text-gray-300 text-[11px]">${t.items.map(i => `${i.name} (${i.qty})`).join(', ')}</td>
+          <td class="px-2 py-2.5 text-center"><span class="px-2 py-0.5 rounded-full text-[9px] bg-blue-900/40 text-blue-300">${t.method}</span></td>
+          <td class="px-3 py-2.5 text-right font-bold text-white">${rp(t.total)}</td>
+        </tr>
+      `).join('');
+    }
+
+    function downloadReportPDF() {
+      const list = getFilteredTransactions();
+      const totalOmzet = list.reduce((s, t) => s + t.total, 0);
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+
+      doc.setFillColor(13, 71, 230);
+      doc.rect(0, 0, 210, 32, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(18);
+      doc.text(state.store.name, 14, 15);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9);
+      doc.text(`${state.store.address} • ${state.store.phone}`, 14, 22);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(11);
+      doc.text(`LAPORAN ${reportTab.toUpperCase()}`, 196, 15, { align: 'right' });
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9);
+      doc.text(`Total Omzet: ${rp(totalOmzet)} (${list.length} Trx)`, 196, 22, { align: 'right' });
+
+      const rows = list.map(t => [
+        `${t.date} ${t.time}`,
+        t.id,
+        t.items.map(i => `${i.name} x${i.qty}`).join(', '),
+        t.method,
+        rp(t.total)
+      ]);
+
+      doc.autoTable({
+        head: [['Waktu', 'ID', 'Item', 'Metode', 'Total']],
+        body: rows,
+        startY: 40,
+        headStyles: { fillColor: [13, 71, 230] },
+        styles: { fontSize: 8 }
+      });
+
+      doc.save(`Laporan_${state.store.name.replace(/\s+/g, '_')}_${reportTab}_${todayISO()}.pdf`);
+    }
+
+    function renderHistory() {
+      const el = document.getElementById('history-list');
+      if (state.transactions.length === 0) {
+        el.innerHTML = `<div class="text-center py-8 text-gray-500 text-xs">Belum ada riwayat transaksi</div>`;
+        return;
+      }
+      el.innerHTML = state.transactions.map(t => `
+        <div class="bg-[#161B22] border border-gray-800 rounded-xl p-3">
+          <div class="flex justify-between items-start mb-1.5">
+            <div>
+              <p class="text-xs font-bold text-white">${t.id} <span class="text-[10px] font-normal text-gray-400">• ${t.date} ${t.time}</span></p>
+              <p class="text-[11px] text-gray-400">${t.items.map(i => `${i.name} (${i.qty})`).join(', ')}</p>
+            </div>
+            <span class="text-xs font-bold text-emerald-400">${rp(t.total)}</span>
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-gray-800/80">
+            <span class="text-[10px] text-blue-300">${t.method} • Kasir: ${t.cashier}</span>
+            <div class="flex gap-2">
+              <button onclick='showReceipt(${JSON.stringify(t).replace(/'/g, "&apos;")})' class="text-[11px] text-blue-400 font-semibold"><i class="fa-solid fa-print mr-1"></i>Struk</button>
+              ${isOwner() ? `<button onclick="deleteTrx('${t.id}')" class="text-[11px] text-red-400 font-semibold"><i class="fa-solid fa-trash mr-1"></i>Hapus</button>` : ''}
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function deleteTrx(id) {
+      if (!isOwner()) return;
+      if (!confirm('Hapus riwayat transaksi ini?')) return;
+      state.transactions = state.transactions.filter(t => t.id !== id);
+      saveState();
+      renderHistory();
+    }
+
+    function openRegisterModal(forceOwner = false) {
+      isFirstSetup = forceOwner;
+      document.getElementById('reg-modal-title').innerText = forceOwner ? 'Buat Akun Owner Pertama' : 'Daftar Akun Baru';
+      document.getElementById('reg-setup-note').classList.toggle('hidden', !forceOwner);
+      document.getElementById('reg-close-btn').classList.toggle('hidden', forceOwner);
+      const roleSel = document.getElementById('reg-role');
+      roleSel.value = forceOwner ? 'owner' : 'staff';
+      roleSel.disabled = forceOwner;
+      document.getElementById('reg-id').value = '';
+      document.getElementById('reg-dob').value = '';
+      document.getElementById('reg-pass').value = '';
+      openModal('modal-register');
+    }
+
+    function registerAccount() {
+      const role = document.getElementById('reg-role').value;
+      const id = document.getElementById('reg-id').value.trim().toLowerCase();
+      const dob = document.getElementById('reg-dob').value;
+      const pass = document.getElementById('reg-pass').value;
+      if (!id || !dob || !pass) { alert('ID, Tanggal Lahir, dan Password wajib diisi!'); return; }
+      if (state.accounts.some(a => a.id === id)) { alert('ID akun sudah dipakai, gunakan ID lain!'); return; }
+
+      state.accounts.push({ id, pass, role, dob });
+      if (isFirstSetup) {
+        state.activeUser = { id, role };
+        isFirstSetup = false;
+      }
+      saveState();
+      document.getElementById('modal-register').classList.add('hidden');
+      document.getElementById('modal-register').classList.remove('flex');
+      updateHeader();
+      renderAccountList();
+      alert(`Akun "${id}" (${role === 'owner' ? 'Owner' : 'Karyawan'}) berhasil didaftarkan!`);
+    }
+
+    function openResetPasswordModal(prefillId = '') {
+      document.getElementById('rst-id').value = prefillId || (state.activeUser ? state.activeUser.id : '');
+      document.getElementById('rst-dob').value = '';
+      document.getElementById('rst-new-pass').value = '';
+      openModal('modal-reset-pass');
+    }
+
+    function resetPassword() {
+      const id = document.getElementById('rst-id').value.trim().toLowerCase();
+      const dob = document.getElementById('rst-dob').value;
+      const newPass = document.getElementById('rst-new-pass').value;
+      if (!id || !dob || !newPass) { alert('Semua kolom wajib diisi!'); return; }
+
+      const idx = state.accounts.findIndex(a => a.id === id && a.dob === dob);
+      if (idx === -1) {
+        alert('Verifikasi gagal! ID Akun atau Tanggal Lahir tidak cocok.');
+        return;
+      }
+      state.accounts[idx].pass = newPass;
+      saveState();
+      closeModal('modal-reset-pass');
+      alert(`Password akun "${id}" berhasil diperbarui!`);
+    }
+
+    function renderAccountList() {
+      const el = document.getElementById('account-list');
+      if (!el) return;
+      el.innerHTML = state.accounts.map(acc => {
+        const isCurrent = state.activeUser && acc.id === state.activeUser.id;
+        return `
+          <div class="bg-[#0B0E11] border ${isCurrent ? 'border-blue-500' : 'border-gray-800'} rounded-xl px-3 py-2.5 flex items-center justify-between">
+            <div>
+              <p class="text-xs font-bold text-white">${acc.id} ${isCurrent ? '<span class="text-[9px] bg-blue-900/60 text-blue-300 px-1.5 py-0.5 rounded ml-1">Aktif</span>' : ''}</p>
+              <p class="text-[10px] text-gray-400">Jenis: <span class="${acc.role === 'owner' ? 'text-amber-400' : 'text-emerald-400'}">${acc.role === 'owner' ? 'Owner' : 'Karyawan'}</span></p>
+            </div>
+            <div class="flex gap-1.5">
+              <button onclick="openResetPasswordModal('${acc.id}')" class="w-7 h-7 rounded-lg bg-gray-800 text-amber-400 text-xs" title="Ganti Password"><i class="fa-solid fa-key"></i></button>
+              ${!isCurrent ? `<button onclick="deleteAccount('${acc.id}')" class="w-7 h-7 rounded-lg bg-red-900/40 text-red-400 text-xs" title="Hapus"><i class="fa-solid fa-trash"></i></button>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function deleteAccount(id) {
+      if (state.activeUser && id === state.activeUser.id) { alert('Tidak bisa menghapus akun yang sedang aktif!'); return; }
+      const target = state.accounts.find(a => a.id === id);
+      const ownerCount = state.accounts.filter(a => a.role === 'owner').length;
+      if (target && target.role === 'owner' && ownerCount <= 1) {
+        alert('Minimal harus ada 1 akun Owner!');
+        return;
+      }
+      if (!confirm(`Hapus akun "${id}"?`)) return;
+      state.accounts = state.accounts.filter(a => a.id !== id);
+      saveState();
+      renderAccountList();
+    }
+
+    function switchAccount() {
+      const id = document.getElementById('acc-id').value.trim().toLowerCase();
+      const pass = document.getElementById('acc-pass').value;
+      const found = state.accounts.find(a => a.id === id && a.pass === pass);
+      if (!found) {
+        alert('ID atau Password salah!');
+        return;
+      }
+      state.activeUser = { id: found.id, role: found.role };
+      saveState();
+      closeModal('modal-account');
+      document.getElementById('acc-id').value = '';
+      document.getElementById('acc-pass').value = '';
+      if (!isOwner() && (currentPage === 'products' || currentPage === 'settings')) navigate('pos');
+      else updateHeader();
+      if (currentPage === 'history') renderHistory();
+      if (currentPage === 'settings') renderAccountList();
+    }
+
+    function loadSettingsForm() {
+      document.getElementById('set-name').value = state.store.name;
+      document.getElementById('set-address').value = state.store.address;
+      document.getElementById('set-phone').value = state.store.phone;
+      document.getElementById('set-footer').value = state.store.footer;
+    }
+
+    function saveStoreSettings() {
+      state.store.name = document.getElementById('set-name').value.trim() || 'NEXUS POS';
+      state.store.address = document.getElementById('set-address').value.trim();
+      state.store.phone = document.getElementById('set-phone').value.trim();
+      state.store.footer = document.getElementById('set-footer').value.trim();
+      saveState();
+      updateHeader();
+      alert('Profil toko disimpan!');
+    }
+
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `Backup_NexusPOS_${todayISO()}.json`;
+      a.click();
+    }
+
+    function importBackup(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!parsed.products || !parsed.transactions) throw new Error();
+          state = parsed;
+          saveState();
+          updateHeader();
+          renderCategories();
+          renderPosGrid();
+          renderAccountList();
+          alert('Data berhasil di-restore!');
+        } catch {
+          alert('File backup tidak valid!');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // INIT
+    document.getElementById('rep-start').value = todayISO();
+    document.getElementById('rep-end').value = todayISO();
+    checkLicenseOnStart();
+    updatePrinterBadge(!!connectedPrinter);
+    updateHeader();
+    renderCategories();
+    renderPosGrid();
+
+    if (!state.accounts || state.accounts.length === 0) {
+      openRegisterModal(true);
+    }
+  </script>
+</body>
+</html>
