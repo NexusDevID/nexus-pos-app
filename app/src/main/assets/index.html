@@ -1478,7 +1478,46 @@
     }
   };
 </script>
+
+<script>
+  // 1. Ganti Lisensi: HANYA hapus key lisensi, produk & transaksi tetap aman
+  window.gantiLisensi = function() {
+    const keys = Object.keys(localStorage);
+    keys.forEach(k => {
+      if (k.toLowerCase().includes('license') || k.toLowerCase().includes('lisensi')) {
+        localStorage.removeItem(k);
+      }
+    });
+    alert('Silakan masukkan License Key baru.\nDaftar produk dan riwayat transaksi tetap aman.');
+    location.reload();
+  };
+
+  // 2. Hapus Lisensi: Pop-up peringatan + hapus SEMUA data (produk, harga, transaksi, lisensi)
+  window.hapusLisensi = function() {
+    const yakin = confirm(
+      'Apakah yakin menghapus lisensi?\n\n' +
+      'Menghapus lisensi akan menghapus semua riwayat daftar harga dan transaksi.'
+    );
+    if (!yakin) return;
+    localStorage.clear();
+    sessionStorage.clear();
+    alert('Lisensi dan seluruh data berhasil dihapus.');
+    location.reload();
+  };
+
+  // 3. Unduh Laporan PDF: Gunakan native AndroidPrint jika ada, fallback ke window.print()
+  window.downloadReportPDF = function() {
+    if (window.AndroidPrint && typeof window.AndroidPrint.print === 'function') {
+      window.AndroidPrint.print();
+    } else if (typeof window.print === 'function') {
+      window.print();
+    } else {
+      alert('Fitur cetak PDF tidak didukung di perangkat ini.');
+    }
+  };
+</script>
 </body>
+
 
 
 </html>
