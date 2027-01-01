@@ -132,7 +132,7 @@
         </button>
       <div class="px-3.5 py-2 text-[11px] text-gray-400 flex items-center justify-between">
         <span>Versi Aplikasi</span>
-        <span class="px-2 py-0.5 rounded-full bg-gray-800 text-sky-400 font-semibold">v3.2</span>
+        <span class="px-2 py-0.5 rounded-full bg-gray-800 text-sky-400 font-semibold">v3.3</span>
       </div>
       </div>
     </nav>
@@ -2706,6 +2706,14 @@ document.querySelectorAll('#page-settings h2').forEach(function(h2) {
     if (!btn) return;
     const chosen = (btn.textContent || 'Semua').trim();
     window.activeCategory = chosen;
+    try { activeCategory = chosen; } catch (e) {}
+    const allChips = document.querySelectorAll('#pos-categories button');
+    allChips.forEach(function(c) {
+      c.classList.remove('bg-[#0D47E6]', 'bg-blue-600', 'text-white', 'border-blue-500');
+      c.classList.add('bg-[#1E2530]', 'text-gray-300', 'border-gray-700');
+    });
+    btn.classList.remove('bg-[#1E2530]', 'text-gray-300', 'border-gray-700');
+    btn.classList.add('bg-[#0D47E6]', 'text-white', 'border-blue-500');
     setTimeout(function() {
       window._applyPosCategoryFilter(chosen);
     }, 40);
