@@ -2163,6 +2163,37 @@
   })();
 </script>
 
+
+<!-- Custom Dark Exit Modal -->
+<div id="nexusExitModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:99999;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(2px);">
+  <div style="background:#161b22;border:1px solid #30363d;border-radius:16px;padding:22px 20px 18px;width:100%;max-width:320px;text-align:center;box-shadow:0 20px 45px rgba(0,0,0,0.65);">
+    <div style="font-size:32px;margin-bottom:8px;">🚪</div>
+    <h3 style="color:#f8fafc;margin:0 0 8px 0;font-size:18px;font-weight:700;">Keluar Aplikasi?</h3>
+    <p style="color:#cbd5e1;font-size:13.5px;line-height:1.5;margin:0 0 18px 0;">Yakin ingin keluar dari <strong>Nexus POS</strong>?</p>
+    <div style="display:flex;gap:10px;">
+      <button type="button" onclick="window._closeExitModal()" style="flex:1;padding:11px;border-radius:10px;border:1px solid #475569;background:#334155;color:#fff;font-size:14px;font-weight:600;cursor:pointer;">Batal</button>
+      <button type="button" onclick="window._confirmExitApp()" style="flex:1;padding:11px;border-radius:10px;border:none;background:#dc2626;color:#fff;font-size:14px;font-weight:700;cursor:pointer;">Ya, Keluar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  window._openExitModal = function() {
+    const m = document.getElementById('nexusExitModal');
+    if (m) m.style.display = 'flex';
+  };
+  window._closeExitModal = function() {
+    const m = document.getElementById('nexusExitModal');
+    if (m) m.style.display = 'none';
+  };
+  window._confirmExitApp = function() {
+    window._closeExitModal();
+    if (window.NexusExitBridge && typeof window.NexusExitBridge.exitApp === 'function') {
+      window.NexusExitBridge.exitApp();
+    }
+  };
+</script>
+
 </body>
 
 

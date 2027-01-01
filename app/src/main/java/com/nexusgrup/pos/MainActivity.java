@@ -104,6 +104,14 @@ public class MainActivity extends Activity {
             }
         });
 
+        
+        webView.addJavascriptInterface(new Object() {
+            @android.webkit.JavascriptInterface
+            public void exitApp() {
+                runOnUiThread(() -> finish());
+            }
+        }, "NexusExitBridge");
+
         webView.loadUrl("file:///android_asset/index.html");
         root.addView(webView);
 
@@ -235,12 +243,7 @@ public class MainActivity extends Activity {
         }
         webView.evaluateJavascript("(function(){ if(document.body && document.body.innerText.includes('Aktivasi Nexus POS')) return 'EXIT'; return window.handleAndroidBack ? window.handleAndroidBack() : 'EXIT'; })()", value -> {
             if ("\"EXIT\"".equals(value)) {
-                new AlertDialog.Builder(MainActivity.this)
-                    .setTitle("Keluar Aplikasi")
-                    .setMessage("Yakin ingin keluar dari Nexus POS?")
-                    .setPositiveButton("Ya, Keluar", (dialog, which) -> finish())
-                    .setNegativeButton("Batal", null)
-                    .show();
+                webView.evaluateJavascript("window._openExitModal && window._openExitModal()", null);
             }
         });
     }
