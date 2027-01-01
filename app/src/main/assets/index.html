@@ -132,7 +132,7 @@
         </button>
       <div class="px-3.5 py-2 text-[11px] text-gray-400 flex items-center justify-between">
         <span>Versi Aplikasi</span>
-        <span class="px-2 py-0.5 rounded-full bg-gray-800 text-sky-400 font-semibold">v1.8</span>
+        <span class="px-2 py-0.5 rounded-full bg-gray-800 text-sky-400 font-semibold">v1.9</span>
       </div>
       </div>
     </nav>
@@ -266,7 +266,34 @@
         <button onclick="saveStoreSettings()" class="w-full bg-[#0D47E6] py-2.5 rounded-xl text-sm font-semibold text-white">Simpan Profil Toko</button>
       </div>
 
-      <!-- PENGATURAN LISENSI -->
+      <!-- KATEGORI PRODUK CUSTOM -->
+<div class="bg-[#161B22] border border-gray-800 rounded-xl p-4 space-y-2.5">
+  <h2 class="font-bold text-sm text-white"><i class="fa-solid fa-tags text-sky-400 mr-1.5"></i> Kategori Produk Custom</h2>
+  <p class="text-[11px] text-gray-400">Sesuaikan kategori menu dengan jenis usaha Anda.</p>
+  <div id="nexusCatListWrap" class="flex flex-wrap gap-1.5"></div>
+  <div class="flex gap-2">
+    <input id="nexusNewCatInput" type="text" placeholder="Contoh: Sembako, Kopi, Fashion..." class="flex-1 bg-[#0B0E11] border border-gray-700 text-white rounded-lg px-3 py-2 text-xs">
+    <button type="button" onclick="window._addNexusCat()" class="bg-[#0D47E6] hover:bg-blue-700 text-white font-semibold text-xs px-3 py-2 rounded-lg">+ Tambah</button>
+  </div>
+</div>
+
+<!-- PEMBAYARAN QRIS -->
+<div class="bg-[#161B22] border border-gray-800 rounded-xl p-4 space-y-2.5">
+  <h2 class="font-bold text-sm text-white"><i class="fa-solid fa-qrcode text-emerald-400 mr-1.5"></i> Pembayaran QRIS</h2>
+  <p class="text-[11px] text-gray-400">Upload gambar QRIS toko agar bisa ditampilkan cepat di kanan atas.</p>
+  <div id="nexusQrisSettingsPreview" class="text-center py-2"></div>
+  <input id="nexusQrisFileInput" type="file" accept="image/*" class="hidden" onchange="window._handleQrisUpload(event)">
+  <div class="grid grid-cols-2 gap-2">
+    <button type="button" onclick="document.getElementById('nexusQrisFileInput').click()" class="bg-[#0D47E6] hover:bg-blue-700 py-2.5 rounded-xl text-xs font-semibold text-white">
+      <i class="fa-solid fa-upload mr-1"></i> Upload QRIS
+    </button>
+    <button type="button" onclick="window._deleteQrisImage()" class="bg-red-900/50 hover:bg-red-800/70 py-2.5 rounded-xl text-xs font-semibold text-red-300">
+      <i class="fa-solid fa-trash mr-1"></i> Hapus QRIS
+    </button>
+  </div>
+</div>
+
+<!-- PENGATURAN LISENSI -->
       <div class="bg-[#161B22] border border-gray-800 rounded-xl p-4 space-y-2.5">
         <h2 class="font-bold text-sm text-white"><i class="fa-solid fa-key text-amber-400 mr-1.5"></i> Pengaturan Lisensi</h2>
         <p class="text-[11px] text-gray-400">Key Aktif: <span id="active-license-display" class="text-sky-400 font-mono font-bold">-</span></p>
@@ -1391,12 +1418,18 @@
     }
 
     function exportBackup() {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `Backup_NexusPOS_${todayISO()}.json`;
-      a.click();
+    const content = JSON.stringify(state, null, 2);
+    const fileName = `Backup_NexusPOS_${todayISO()}.json`;
+    if (window.NexusFileBridge && typeof window.NexusFileBridge.saveJsonFile === 'function') {
+        window.NexusFileBridge.saveJsonFile(content, fileName);
+        return;
     }
+    const blob = new Blob([content], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = fileName;
+    a.click();
+}
 
     function importBackup(e) {
       const file = e.target.files[0];
@@ -2195,8 +2228,9 @@
 </script>
 
 
+
 <!-- Modal Tampilkan QRIS -->
-<div id="nexusQrisModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.82);z-index:99998;align-items:center;justify-content:center;padding:18px;backdrop-filter:blur(3px);">
+<div id="nexusQrisModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:99998;align-items:center;justify-content:center;padding:18px;backdrop-filter:blur(3px);">
   <div style="background:#161b22;border:1px solid #30363d;border-radius:18px;padding:20px;width:100%;max-width:340px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,0.75);">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
       <h3 style="color:#f8fafc;margin:0;font-size:17px;font-weight:700;">Scan QRIS Pembayaran</h3>
@@ -2212,32 +2246,6 @@
 
 <script>
 (function() {
-  // === 1. FIX BACKUP JSON DI WEBVIEW ===
-  const origCreateObjURL = URL.createObjectURL.bind(URL);
-  const blobMap = new Map();
-  URL.createObjectURL = function(blob) {
-    const url = origCreateObjURL(blob);
-    if (blob instanceof Blob) blobMap.set(url, blob);
-    return url;
-  };
-  const origAnchorClick = HTMLAnchorElement.prototype.click;
-  HTMLAnchorElement.prototype.click = function() {
-    if (this.download && this.href && this.href.startsWith('blob:') && blobMap.has(this.href)) {
-      const fname = this.download;
-      const blob = blobMap.get(this.href);
-      if (fname.toLowerCase().endsWith('.json') && window.NexusFileBridge && typeof window.NexusFileBridge.saveJsonFile === 'function') {
-        const reader = new FileReader();
-        reader.onload = function() {
-          window.NexusFileBridge.saveJsonFile(String(reader.result || ''), fname);
-        };
-        reader.readAsText(blob);
-        return;
-      }
-    }
-    return origAnchorClick.call(this);
-  };
-
-  // === 2. KATEGORI CUSTOM & QRIS ===
   const CAT_KEY = 'nexus_custom_categories';
   const QRIS_KEY = 'nexus_qris_image';
   const DEFAULT_CATS = ['Minuman', 'Makanan', 'Camilan'];
@@ -2250,11 +2258,81 @@
     return [...DEFAULT_CATS];
   }
 
-  function saveCats(cats) {
+  window._renderNexusCats = function() {
+    const list = document.getElementById('nexusCatListWrap');
+    if (list) {
+      const cats = getCats();
+      list.innerHTML = cats.map((c, idx) =>
+        '<span style="display:inline-flex;align-items:center;gap:6px;background:#1e293b;border:1px solid #334155;color:#f1f5f9;padding:5px 10px;border-radius:999px;font-size:12px;font-weight:600;">' +
+        c + ' <button type="button" onclick="window._delNexusCat(' + idx + ')" style="background:none;border:none;color:#f87171;font-weight:700;cursor:pointer;padding:0 2px;">×</button></span>'
+      ).join('');
+    }
+    // Sinkronkan dropdown kategori produk jika ada
+    const cats = getCats();
+    const sig = cats.join('|');
+    document.querySelectorAll('select').forEach(sel => {
+      if (sel.id === 'reg-role') return;
+      const opts = Array.from(sel.options).map(o => o.text.trim());
+      if ((opts.includes('Makanan') && opts.includes('Minuman')) || sel.dataset.nexusCat === '1') {
+        sel.dataset.nexusCat = '1';
+        if (sel.dataset.nexusSig !== sig) {
+          sel.dataset.nexusSig = sig;
+          const cur = sel.value;
+          sel.innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join('');
+          if (cats.includes(cur)) sel.value = cur;
+        }
+      }
+    });
+  };
+
+  window._addNexusCat = function() {
+    const inp = document.getElementById('nexusNewCatInput');
+    if (!inp) return;
+    const val = inp.value.trim();
+    if (!val) return;
+    const cats = getCats();
+    if (!cats.some(c => c.toLowerCase() === val.toLowerCase())) {
+      cats.push(val);
+      localStorage.setItem(CAT_KEY, JSON.stringify(cats));
+      inp.value = '';
+      window._renderNexusCats();
+    }
+  };
+
+  window._delNexusCat = function(idx) {
+    const cats = getCats();
+    if (cats.length <= 1) { alert('Minimal harus ada 1 kategori produk!'); return; }
+    cats.splice(idx, 1);
     localStorage.setItem(CAT_KEY, JSON.stringify(cats));
-    syncCategoryDropdowns();
-    renderSettingsCats();
-  }
+    window._renderNexusCats();
+  };
+
+  window._updateQrisPreview = function() {
+    const box = document.getElementById('nexusQrisSettingsPreview');
+    if (!box) return;
+    const data = localStorage.getItem(QRIS_KEY);
+    box.innerHTML = data
+      ? `<img src="${data}" style="max-height:150px;margin:0 auto;border-radius:10px;border:1px solid #334155;background:#fff;padding:4px;" />`
+      : `<span style="color:#64748b;font-size:11px;">Belum ada gambar QRIS</span>`;
+  };
+
+  window._handleQrisUpload = function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+      localStorage.setItem(QRIS_KEY, ev.target.result);
+      window._updateQrisPreview();
+      alert('Gambar QRIS berhasil disimpan!');
+    };
+    reader.readAsDataURL(file);
+  };
+
+  window._deleteQrisImage = function() {
+    localStorage.removeItem(QRIS_KEY);
+    window._updateQrisPreview();
+    alert('Gambar QRIS berhasil dihapus.');
+  };
 
   window._openQrisModal = function() {
     const imgData = localStorage.getItem(QRIS_KEY);
@@ -2271,154 +2349,32 @@
     document.getElementById('nexusQrisModal').style.display = 'none';
   };
 
-  function injectHeaderQrisBtn() {
+  function insertHeaderQrisBtn() {
     if (document.getElementById('btnHeaderQris')) return;
-    const btns = Array.from(document.querySelectorAll('header button, nav button, div button'));
-    const ownerBtn = btns.find(b => b.textContent && (b.textContent.includes('Owner') || b.textContent.includes('Kasir') || b.textContent.includes('Karyawan')) && b.getBoundingClientRect().top < 120);
+    const header = document.querySelector('header');
+    if (!header) return;
+    const btns = Array.from(header.querySelectorAll('button'));
+    const ownerBtn = btns[btns.length - 1];
     if (!ownerBtn || !ownerBtn.parentNode) return;
     const qBtn = document.createElement('button');
     qBtn.id = 'btnHeaderQris';
     qBtn.type = 'button';
-    qBtn.innerHTML = 'QRIS';
-    qBtn.style.cssText = 'background:#1e293b;border:1px solid #38bdf8;color:#38bdf8;padding:6px 10px;border-radius:999px;font-size:12px;font-weight:700;margin-right:6px;cursor:pointer;display:inline-flex;align-items:center;';
+    qBtn.innerHTML = '<i class="fa-solid fa-qrcode"></i> QRIS';
+    qBtn.style.cssText = 'background:#1e293b;border:1px solid #38bdf8;color:#38bdf8;padding:5px 10px;border-radius:999px;font-size:11px;font-weight:700;margin-right:6px;cursor:pointer;display:inline-flex;align-items:center;gap:4px;';
     qBtn.onclick = window._openQrisModal;
     ownerBtn.parentNode.insertBefore(qBtn, ownerBtn);
   }
 
-  function syncCategoryDropdowns() {
-    const cats = getCats();
-    Array.from(document.querySelectorAll('select')).forEach(sel => {
-      const opts = Array.from(sel.options).map(o => o.text.trim());
-      if ((opts.includes('Makanan') && opts.includes('Minuman')) || sel.dataset.nexusCat === '1') {
-        sel.dataset.nexusCat = '1';
-        const sig = cats.join('|');
-        if (sel.dataset.nexusSig === sig) return;
-        sel.dataset.nexusSig = sig;
-        const sig = cats.join('|');
-        if (sel.dataset.nexusSig === sig) return;
-        sel.dataset.nexusSig = sig;
-        const sig = cats.join('|');
-        if (sel.dataset.nexusSig === sig) return;
-        sel.dataset.nexusSig = sig;
-        const cur = sel.value;
-        sel.innerHTML = '';
-        cats.forEach(c => {
-          const opt = document.createElement('option');
-          opt.value = c; opt.textContent = c;
-          sel.appendChild(opt);
-        });
-        if (cats.includes(cur)) sel.value = cur;
-      }
-    });
-  }
-
-  function renderSettingsCats() {
-    const list = document.getElementById('nexusCatListWrap');
-    if (!list) return;
-    const cats = getCats();
-    list.innerHTML = cats.map((c, idx) =>
-      `<span style="display:inline-flex;align-items:center;gap:6px;background:#1e293b;border:1px solid #334155;color:#f1f5f9;padding:6px 10px;border-radius:999px;font-size:12.5px;font-weight:600;">
-        ${c} <button type="button" onclick="window._delNexusCat(${idx})" style="background:none;border:none;color:#f87171;font-weight:700;cursor:pointer;padding:0 2px;">×</button>
-      </span>`
-    ).join('');
-  }
-
-  window._addNexusCat = function() {
-    const inp = document.getElementById('nexusNewCatInput');
-    if (!inp) return;
-    const val = inp.value.trim();
-    if (!val) return;
-    const cats = getCats();
-    if (!cats.some(c => c.toLowerCase() === val.toLowerCase())) {
-      cats.push(val); saveCats(cats); inp.value = '';
-    }
-  };
-
-  window._delNexusCat = function(idx) {
-    const cats = getCats();
-    if (cats.length <= 1) { alert('Minimal harus ada 1 kategori produk!'); return; }
-    cats.splice(idx, 1); saveCats(cats);
-  };
-
-  function injectSettingsCards() {
-    if (document.getElementById('nexusSettingsExtraWrap')) return;
-    const headings = Array.from(document.querySelectorAll('h2, h3, h4, div'));
-    const anchor = headings.find(el => el.textContent && el.textContent.trim().startsWith('Pengaturan Lisensi'));
-    if (!anchor) return;
-    const cardTarget = anchor.closest('div.rounded-xl, section, .card') || anchor.parentElement;
-    if (!cardTarget || !cardTarget.parentNode) return;
-
-    const wrap = document.createElement('div');
-    wrap.id = 'nexusSettingsExtraWrap';
-    wrap.innerHTML = `
-      <div style="background:#161B22;border:1px solid #1f2937;border-radius:12px;padding:16px;margin:12px 0;">
-        <h3 style="color:#f8fafc;margin:0 0 6px 0;font-size:14px;font-weight:700;">🏷️ Kategori Produk Custom</h3>
-        <p style="color:#9ca3af;font-size:11px;margin:0 0 10px 0;">Sesuaikan kategori dengan jenis usaha Anda.</p>
-        <div id="nexusCatListWrap" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;"></div>
-        <div style="display:flex;gap:8px;">
-          <input id="nexusNewCatInput" type="text" placeholder="Contoh: Sembako, Kopi, Fashion..." style="flex:1;background:#020617;border:1px solid #334155;color:#fff;border-radius:10px;padding:8px 12px;font-size:12px;" />
-          <button type="button" onclick="window._addNexusCat()" style="background:#2563eb;color:#fff;border:none;border-radius:10px;padding:8px 12px;font-weight:700;font-size:12px;cursor:pointer;">+ Tambah</button>
-        </div>
-      </div>
-
-      <div style="background:#161B22;border:1px solid #1f2937;border-radius:12px;padding:16px;margin:12px 0;">
-        <h3 style="color:#f8fafc;margin:0 0 6px 0;font-size:14px;font-weight:700;">📱 Pembayaran QRIS</h3>
-        <p style="color:#9ca3af;font-size:11px;margin:0 0 10px 0;">Upload gambar QRIS toko untuk tombol cepat di kanan atas.</p>
-        <div id="nexusQrisSettingsPreview" style="margin-bottom:10px;text-align:center;"></div>
-        <input id="nexusQrisFileInput" type="file" accept="image/*" style="display:none;" />
-        <div style="display:flex;gap:8px;">
-          <button type="button" onclick="document.getElementById('nexusQrisFileInput').click()" style="flex:1;background:#1e293b;border:1px solid #475569;color:#fff;border-radius:10px;padding:9px;font-weight:600;font-size:12px;cursor:pointer;">📤 Upload QRIS</button>
-          <button type="button" id="btnDelQris" style="background:#7f1d1d;color:#fecaca;border:none;border-radius:10px;padding:9px 14px;font-weight:600;font-size:12px;cursor:pointer;">Hapus</button>
-        </div>
-      </div>
-    `;
-    cardTarget.parentNode.insertBefore(wrap, cardTarget);
-    renderSettingsCats();
-
-    const updateQrisPreview = () => {
-      const box = document.getElementById('nexusQrisSettingsPreview');
-      const data = localStorage.getItem(QRIS_KEY);
-      box.innerHTML = data
-        ? `<img src="${data}" style="max-height:140px;border-radius:10px;border:1px solid #334155;background:#fff;padding:4px;" />`
-        : `<span style="color:#64748b;font-size:11px;">Belum ada gambar QRIS</span>`;
-    };
-    updateQrisPreview();
-
-    document.getElementById('nexusQrisFileInput').addEventListener('change', function(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function(ev) {
-        localStorage.setItem(QRIS_KEY, ev.target.result);
-        updateQrisPreview();
-        alert('Gambar QRIS berhasil disimpan!');
-      };
-      reader.readAsDataURL(file);
-    });
-
-    document.getElementById('btnDelQris').addEventListener('click', function() {
-      localStorage.removeItem(QRIS_KEY);
-      updateQrisPreview();
-      alert('Gambar QRIS berhasil dihapus.');
-    });
-  }
-
-  let _obsTimer = null;
-  new MutationObserver(() => {
-    if (_obsTimer) return;
-    _obsTimer = setTimeout(() => {
-      _obsTimer = null;
-      injectHeaderQrisBtn();
-      syncCategoryDropdowns();
-      injectSettingsCards();
-    }, 350);
-  }).observe(document.body, { childList: true, subtree: true });
-
-  setTimeout(() => {
-    injectHeaderQrisBtn();
-    syncCategoryDropdowns();
-    injectSettingsCards();
-  }, 400);
+  document.addEventListener('DOMContentLoaded', function() {
+    insertHeaderQrisBtn();
+    window._renderNexusCats();
+    window._updateQrisPreview();
+  });
+  setTimeout(function() {
+    insertHeaderQrisBtn();
+    window._renderNexusCats();
+    window._updateQrisPreview();
+  }, 500);
 })();
 </script>
 
