@@ -132,7 +132,7 @@
         </button>
       <div class="px-3.5 py-2 text-[11px] text-gray-400 flex items-center justify-between">
         <span>Versi Aplikasi</span>
-        <span class="px-2 py-0.5 rounded-full bg-gray-800 text-sky-400 font-semibold">v1.7</span>
+        <span class="px-2 py-0.5 rounded-full bg-gray-800 text-sky-400 font-semibold">v1.8</span>
       </div>
       </div>
     </nav>
@@ -2291,6 +2291,9 @@
       const opts = Array.from(sel.options).map(o => o.text.trim());
       if ((opts.includes('Makanan') && opts.includes('Minuman')) || sel.dataset.nexusCat === '1') {
         sel.dataset.nexusCat = '1';
+        const sig = cats.join('|');
+        if (sel.dataset.nexusSig === sig) return;
+        sel.dataset.nexusSig = sig;
         const cur = sel.value;
         sel.innerHTML = '';
         cats.forEach(c => {
@@ -2394,10 +2397,15 @@
     });
   }
 
+  let _obsTimer = null;
   new MutationObserver(() => {
-    injectHeaderQrisBtn();
-    syncCategoryDropdowns();
-    injectSettingsCards();
+    if (_obsTimer) return;
+    _obsTimer = setTimeout(() => {
+      _obsTimer = null;
+      injectHeaderQrisBtn();
+      syncCategoryDropdowns();
+      injectSettingsCards();
+    }, 350);
   }).observe(document.body, { childList: true, subtree: true });
 
   setTimeout(() => {
