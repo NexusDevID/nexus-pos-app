@@ -132,7 +132,7 @@
         </button>
       <div class="px-3.5 py-2 text-[11px] text-gray-400 flex items-center justify-between">
         <span>Versi Aplikasi</span>
-        <span class="px-2 py-0.5 rounded-full bg-gray-800 text-sky-400 font-semibold">v2.2</span>
+        <span class="px-2 py-0.5 rounded-full bg-gray-800 text-sky-400 font-semibold">v2.3</span>
       </div>
       </div>
     </nav>
@@ -1163,7 +1163,7 @@
     }
 
     function deleteProduct(id) {
-      return window._openDelProdModal(() => {
+      if (!confirm('Hapus produk ini?')) return;
       state.products = state.products.filter(p => p.id !== id);
       saveState();
       renderProductList();
@@ -2287,11 +2287,9 @@
       btn.className = (cat === currentActive) ? activeCls : inactiveCls;
       btn.onclick = function() {
         container.dataset.activeCat = cat;
-        // Update tampilan tombol aktif/nonaktif
         Array.from(container.querySelectorAll('button')).forEach(b => {
           b.className = (b.textContent.trim() === cat) ? activeCls : inactiveCls;
         });
-        // Filter kartu produk di Beranda langsung berdasarkan state.products
         if (typeof state === 'object' && state !== null && Array.isArray(state.products)) {
           const cards = document.querySelectorAll('#kasir-products > div, #product-grid > div, [id*="kasir"] .grid > div');
           if (cards.length > 0) {
@@ -2450,38 +2448,6 @@
     window._updateQrisPreview();
   }, 500);
 })();
-</script>
-
-
-<!-- Modal Hapus Produk Dark Mode -->
-<div id="nexusDelProdModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:99999;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(3px);">
-  <div style="background:#161b22;border:1px solid #30363d;border-radius:16px;padding:20px;width:100%;max-width:320px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,0.75);">
-    <div style="width:46px;height:46px;border-radius:999px;background:rgba(239,68,68,0.15);color:#f87171;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;font-size:20px;">
-      <i class="fa-solid fa-trash"></i>
-    </div>
-    <h3 style="color:#f8fafc;font-size:16px;font-weight:700;margin:0 0 6px;">Hapus Produk?</h3>
-    <p style="color:#94a3b8;font-size:12px;margin:0 0 18px;">Produk yang dihapus tidak bisa dikembalikan.</p>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-      <button type="button" onclick="window._closeDelProdModal()" style="background:#334155;color:#f1f5f9;border:none;border-radius:10px;padding:10px;font-size:13px;font-weight:600;cursor:pointer;">Batal</button>
-      <button type="button" id="nexusConfirmDelProdBtn" style="background:#dc2626;color:#fff;border:none;border-radius:10px;padding:10px;font-size:13px;font-weight:700;cursor:pointer;">Hapus</button>
-    </div>
-  </div>
-</div>
-<script>
-window._openDelProdModal = function(onConfirm) {
-  const modal = document.getElementById('nexusDelProdModal');
-  const btn = document.getElementById('nexusConfirmDelProdBtn');
-  if (!modal || !btn) { if (onConfirm) onConfirm(); return; }
-  btn.onclick = function() {
-    modal.style.display = 'none';
-    if (onConfirm) onConfirm();
-  };
-  modal.style.display = 'flex';
-};
-window._closeDelProdModal = function() {
-  const modal = document.getElementById('nexusDelProdModal');
-  if (modal) modal.style.display = 'none';
-};
 </script>
 
 </body>
