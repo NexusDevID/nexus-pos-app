@@ -112,6 +112,39 @@ public class MainActivity extends Activity {
             }
         }, "NexusExitBridge");
 
+        
+        webView.addJavascriptInterface(new Object() {
+            @android.webkit.JavascriptInterface
+            public void saveJsonFile(String content, String fileName) {
+                runOnUiThread(() -> {
+                    try {
+                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                            android.content.ContentValues values = new android.content.ContentValues();
+                            values.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, fileName);
+                            values.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "application/json");
+                            values.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS);
+                            android.net.Uri uri = getContentResolver().insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                            if (uri != null) {
+                                java.io.OutputStream out = getContentResolver().openOutputStream(uri);
+                                out.write(content.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                                out.close();
+                            }
+                        } else {
+                            java.io.File dir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS);
+                            if (!dir.exists()) dir.mkdirs();
+                            java.io.File file = new java.io.File(dir, fileName);
+                            java.io.FileOutputStream fos = new java.io.FileOutputStream(file);
+                            fos.write(content.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                            fos.close();
+                        }
+                        android.widget.Toast.makeText(MainActivity.this, "Backup tersimpan di folder Download/" + fileName, android.widget.Toast.LENGTH_LONG).show();
+                    } catch (Exception e) {
+                        android.widget.Toast.makeText(MainActivity.this, "Gagal simpan backup: " + e.getMessage(), android.widget.Toast.LENGTH_LONG).show();
+                    }
+                });
+            }
+        }, "NexusFileBridge");
+
         webView.loadUrl("file:///android_asset/index.html");
         root.addView(webView);
 
