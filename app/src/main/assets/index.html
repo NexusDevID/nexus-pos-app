@@ -132,7 +132,7 @@
         </button>
       <div class="px-3.5 py-2 text-[11px] text-gray-400 flex items-center justify-between">
         <span>Versi Aplikasi</span>
-        <span class="px-2 py-0.5 rounded-full bg-gray-800 text-sky-400 font-semibold">v2.3</span>
+        <span class="px-2 py-0.5 rounded-full bg-gray-800 text-sky-400 font-semibold">v2.7</span>
       </div>
       </div>
     </nav>
@@ -163,10 +163,12 @@
     <!-- PAGE 2: DAFTAR PRODUK -->
     <section id="page-products" class="page hidden">
       <div class="flex items-center justify-between mb-3">
-        <h2 class="font-bold text-base">Daftar Produk</h2>
-        <button onclick="openProductModal()" class="bg-[#0D47E6] text-white text-xs font-semibold px-3.5 py-2 rounded-xl flex items-center gap-1.5">
-          <i class="fa-solid fa-plus"></i> Tambah
-        </button>
+        <h2 class="font-bold text-base text-white">Daftar Produk</h2>
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="btnToggleSelectProd" onclick="window._toggleProdSelectMode()" class="bg-[#1E2530] hover:bg-gray-700 text-gray-200 px-3 py-1.5 rounded-full text-xs font-semibold border border-gray-700"><i class="fa-regular fa-square-check mr-1"></i>Pilih</button>
+          <button type="button" id="btnDeleteSelectedProd" onclick="window._deleteSelectedProducts()" class="hidden bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-full text-xs font-semibold"><i class="fa-solid fa-trash mr-1"></i>Hapus (<span id="selectedProdCount">0</span>)</button>
+          <button type="button" onclick="openProductModal()" class="bg-[#0D47E6] hover:bg-blue-700 text-white px-3.5 py-1.5 rounded-full text-xs font-semibold">+ Tambah</button>
+        </div>
       </div>
       <div id="product-list" class="space-y-2.5"></div>
     </section>
@@ -232,17 +234,7 @@
       <div id="history-list" class="space-y-2.5"></div>
     </section>
 
-    <!-- PAGE 5: PENGATURAN TOKO, AKUN & BACKUP -->
-    <section id="page-settings" class="page hidden space-y-4">
-      <div class="bg-[#161B22] border border-gray-800 rounded-xl p-4 space-y-3">
-        <div class="flex items-center justify-between">
-          <h2 class="font-bold text-sm text-white"><i class="fa-solid fa-users text-amber-400 mr-1.5"></i> Manajemen Akun</h2>
-          <button onclick="openRegisterModal(false)" class="bg-[#0D47E6] text-white text-[11px] font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1">
-            <i class="fa-solid fa-user-plus"></i> Daftar Akun
-          </button>
-        </div>
-        <p class="text-[11px] text-gray-400">Tidak ada akun default. Gunakan tombol Daftar Akun untuk menambah Owner atau Karyawan.</p>
-        <div id="account-list" class="space-y-2"></div>
+    </div>
       </div>
 
       <div class="bg-[#161B22] border border-gray-800 rounded-xl p-4 space-y-3">
@@ -308,18 +300,7 @@
         </div>
       </div>
 
-      <div class="bg-[#161B22] border border-gray-800 rounded-xl p-4 space-y-2.5">
-        <h2 class="font-bold text-sm text-white"><i class="fa-solid fa-database text-emerald-400 mr-1.5"></i> Backup & Restore Data</h2>
-        <p class="text-[11px] text-gray-400">Simpan cadangan produk, akun & transaksi agar aman saat ganti HP.</p>
-        <div class="grid grid-cols-2 gap-2">
-          <button onclick="exportBackup()" class="bg-emerald-600 hover:bg-emerald-700 py-2.5 rounded-xl text-xs font-semibold text-white">
-            <i class="fa-solid fa-download mr-1"></i> Backup JSON
-          </button>
-          <label class="bg-gray-700 hover:bg-gray-600 py-2.5 rounded-xl text-xs font-semibold text-white text-center cursor-pointer">
-            <i class="fa-solid fa-upload mr-1"></i> Restore JSON
-            <input type="file" accept=".json" onchange="importBackup(event)" class="hidden">
-          </label>
-        </div>
+      
       </div>
     </section>
 
@@ -1163,12 +1144,13 @@
     }
 
     function deleteProduct(id) {
-      if (!confirm('Hapus produk ini?')) return;
+      window._openDelProdModal('Hapus Produk?', 'Produk ini akan dihapus permanen.', function() {
       state.products = state.products.filter(p => p.id !== id);
       saveState();
       renderProductList();
       renderCategories();
       renderPosGrid();
+    });
     }
 
     function setReportTab(tab) {
@@ -2447,6 +2429,178 @@
     window._syncHomeCategoryChips();
     window._updateQrisPreview();
   }, 500);
+})();
+</script>
+
+
+<!-- Modal Hapus Produk Dark Mode -->
+<div id="nexusDelProdModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:99999;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(3px);">
+  <div style="background:#161b22;border:1px solid #30363d;border-radius:16px;padding:20px;width:100%;max-width:320px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,0.75);">
+    <div style="width:46px;height:46px;border-radius:999px;background:rgba(239,68,68,0.15);color:#f87171;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;font-size:20px;">
+      <i class="fa-solid fa-trash"></i>
+    </div>
+    <h3 id="nexusDelProdTitle" style="color:#f8fafc;font-size:16px;font-weight:700;margin:0 0 6px;">Hapus Produk?</h3>
+    <p id="nexusDelProdDesc" style="color:#94a3b8;font-size:12px;margin:0 0 18px;">Produk yang dihapus tidak bisa dikembalikan.</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <button type="button" onclick="window._closeDelProdModal()" style="background:#334155;color:#f1f5f9;border:none;border-radius:10px;padding:10px;font-size:13px;font-weight:600;cursor:pointer;">Batal</button>
+      <button type="button" id="nexusConfirmDelProdBtn" style="background:#dc2626;color:#fff;border:none;border-radius:10px;padding:10px;font-size:13px;font-weight:700;cursor:pointer;">Hapus</button>
+    </div>
+  </div>
+</div>
+
+<script>
+window._prodSelectMode = false;
+window._selectedProdIds = new Set();
+
+window._openDelProdModal = function(title, desc, onConfirm) {
+  const modal = document.getElementById('nexusDelProdModal');
+  const t = document.getElementById('nexusDelProdTitle');
+  const d = document.getElementById('nexusDelProdDesc');
+  const btn = document.getElementById('nexusConfirmDelProdBtn');
+  if (!modal || !btn) { if (onConfirm) onConfirm(); return; }
+  if (t) t.textContent = title || 'Hapus Produk?';
+  if (d) d.textContent = desc || 'Produk yang dihapus tidak bisa dikembalikan.';
+  btn.onclick = function() {
+    modal.style.display = 'none';
+    if (onConfirm) onConfirm();
+  };
+  modal.style.display = 'flex';
+};
+
+window._closeDelProdModal = function() {
+  const modal = document.getElementById('nexusDelProdModal');
+  if (modal) modal.style.display = 'none';
+};
+
+window._toggleProdSelectMode = function() {
+  window._prodSelectMode = !window._prodSelectMode;
+  if (!window._prodSelectMode) window._selectedProdIds.clear();
+  const btn = document.getElementById('btnToggleSelectProd');
+  if (btn) {
+    btn.innerHTML = window._prodSelectMode
+      ? '<i class="fa-solid fa-xmark mr-1"></i>Batal'
+      : '<i class="fa-regular fa-square-check mr-1"></i>Pilih';
+  }
+  window.renderProductList();
+};
+
+window._toggleSelectProd = function(id, checked) {
+  if (checked) window._selectedProdIds.add(id);
+  else window._selectedProdIds.delete(id);
+  window._updateSelectedProdUI();
+};
+
+window._updateSelectedProdUI = function() {
+  const delBtn = document.getElementById('btnDeleteSelectedProd');
+  const countEl = document.getElementById('selectedProdCount');
+  const count = window._selectedProdIds.size;
+  if (countEl) countEl.textContent = count;
+  if (delBtn) {
+    if (window._prodSelectMode && count > 0) delBtn.classList.remove('hidden');
+    else delBtn.classList.add('hidden');
+  }
+};
+
+window._deleteSelectedProducts = function() {
+  const count = window._selectedProdIds.size;
+  if (count === 0) return;
+  window._openDelProdModal(
+    'Hapus ' + count + ' Produk?',
+    count + ' produk yang dipilih akan dihapus permanen.',
+    function() {
+      state.products = state.products.filter(p => !window._selectedProdIds.has(p.id));
+      window._selectedProdIds.clear();
+      window._prodSelectMode = false;
+      const btn = document.getElementById('btnToggleSelectProd');
+      if (btn) btn.innerHTML = '<i class="fa-regular fa-square-check mr-1"></i>Pilih';
+      saveState();
+      window.renderProductList();
+      if (typeof renderCategories === 'function') renderCategories();
+      if (typeof renderPosGrid === 'function') renderPosGrid();
+    }
+  );
+};
+
+// Override renderProductList agar sort by kategori custom + ada checkbox
+window.renderProductList = function() {
+  const el = document.getElementById('product-list');
+  if (!el || typeof state === 'undefined') return;
+  if (!state.products || state.products.length === 0) {
+    el.innerHTML = '<div class="text-center py-8 text-gray-500 text-xs">Belum ada produk</div>';
+    window._updateSelectedProdUI();
+    return;
+  }
+
+  let customCats = [];
+  try {
+    const saved = JSON.parse(localStorage.getItem('nexus_custom_categories'));
+    if (Array.isArray(saved)) customCats = saved;
+  } catch (e) {}
+
+  const sorted = [...state.products].sort((a, b) => {
+    const idxA = customCats.indexOf(a.category);
+    const idxB = customCats.indexOf(b.category);
+    const orderA = idxA === -1 ? 9999 : idxA;
+    const orderB = idxB === -1 ? 9999 : idxB;
+    if (orderA !== orderB) return orderA - orderB;
+    if ((a.category || '') !== (b.category || '')) return (a.category || '').localeCompare(b.category || '');
+    return (a.name || '').localeCompare(b.name || '');
+  });
+
+  const selectMode = !!window._prodSelectMode;
+  const selectedSet = window._selectedProdIds || new Set();
+
+  el.innerHTML = sorted.map(p => {
+    const checked = selectedSet.has(p.id) ? 'checked' : '';
+    const cbHtml = selectMode
+      ? '<input type="checkbox" ' + checked + ' onchange="window._toggleSelectProd(' + p.id + ', this.checked)" class="w-4 h-4 accent-blue-500 rounded shrink-0 cursor-pointer">'
+      : '';
+    const imgHtml = p.img ? '<img src="' + p.img + '" class="w-full h-full object-cover">' : '<i class="fa-solid fa-box text-gray-500"></i>';
+    const catLabel = p.category ? ' • ' + p.category : '';
+    return '<div class="bg-[#161B22] border border-gray-800 rounded-xl p-3 flex items-center gap-3">'
+      + cbHtml
+      + '<div class="w-12 h-12 rounded-lg bg-[#1E2530] overflow-hidden flex items-center justify-center shrink-0">' + imgHtml + '</div>'
+      + '<div class="flex-1 min-w-0">'
+      + '<p class="text-sm font-semibold text-white truncate">' + p.name + '</p>'
+      + '<p class="text-xs text-blue-400 font-bold">' + rp(p.price) + '<span class="text-[10px] text-gray-500 font-normal">' + catLabel + '</span></p>'
+      + '</div>'
+      + '<div class="flex gap-1.5">'
+      + '<button onclick="openProductModal(' + p.id + ')" class="w-8 h-8 rounded-lg bg-gray-800 text-amber-400 text-xs"><i class="fa-solid fa-pen"></i></button>'
+      + '<button onclick="deleteProduct(' + p.id + ')" class="w-8 h-8 rounded-lg bg-red-900/40 text-red-400 text-xs"><i class="fa-solid fa-trash"></i></button>'
+      + '</div></div>';
+  }).join('');
+  window._updateSelectedProdUI();
+};
+
+// Pastikan filter kategori di Beranda (Kasir) selalu menyembunyikan produk di luar kategori terpilih
+(function() {
+  const _origFilter = function(catName) {
+    const grid = document.getElementById('pos-grid');
+    if (!grid || typeof state === 'undefined') return;
+    const norm = (catName || 'Semua').trim().toLowerCase();
+    const cards = grid.querySelectorAll(':scope > div');
+    cards.forEach(card => {
+      const nameEl = card.querySelector('p');
+      if (!nameEl) return;
+      const pName = nameEl.textContent.trim();
+      const prod = (state.products || []).find(p => (p.name || '').trim() === pName);
+      if (norm === 'semua') {
+        card.style.display = '';
+      } else {
+        const pCat = ((prod && prod.category) || '').trim().toLowerCase();
+        card.style.display = (pCat === norm) ? '' : 'none';
+      }
+    });
+  };
+  document.addEventListener('click', function(ev) {
+    const btn = ev.target.closest('button');
+    if (!btn) return;
+    const parent = btn.parentElement;
+    if (!parent) return;
+    if (parent.id === 'category-chips' || (parent.className && String(parent.className).includes('overflow-x-auto'))) {
+      setTimeout(() => _origFilter(btn.textContent), 30);
+    }
+  });
 })();
 </script>
 
