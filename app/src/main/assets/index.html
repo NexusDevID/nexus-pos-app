@@ -132,7 +132,7 @@
         </button>
       <div class="px-3.5 py-2 text-[11px] text-gray-400 flex items-center justify-between">
         <span>Versi Aplikasi</span>
-        <span class="px-2 py-0.5 rounded-full bg-gray-800 text-sky-400 font-semibold">v2.8</span>
+        <span class="px-2 py-0.5 rounded-full bg-gray-800 text-sky-400 font-semibold">v2.9</span>
       </div>
       </div>
     </nav>
@@ -876,7 +876,7 @@
     function renderPosGrid() {
       const q = (document.getElementById('pos-search').value || '').toLowerCase();
       const filtered = state.products.filter(p =>
-        (activeCategory === 'Semua' || p.category === activeCategory) &&
+        ((activeCategory || 'Semua').trim().toLowerCase() === 'semua' || (p.category || '').trim().toLowerCase() === (activeCategory || '').trim().toLowerCase()) &&
         p.name.toLowerCase().includes(q)
       );
       const grid = document.getElementById('pos-grid');
@@ -2639,6 +2639,25 @@ window.renderProductList = function() {
     }
   });
 })();
+</script>
+
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  document.querySelectorAll('#page-settings h2').forEach(function(h2) {
+    if ((h2.textContent || '').includes('Backup & Restore')) {
+      const card = h2.closest('div.rounded-xl');
+      if (card) card.style.display = 'none';
+    }
+  });
+});
+// Jalankan juga langsung jika DOM sudah ready
+document.querySelectorAll('#page-settings h2').forEach(function(h2) {
+  if ((h2.textContent || '').includes('Backup & Restore')) {
+    const card = h2.closest('div.rounded-xl');
+    if (card) card.style.display = 'none';
+  }
+});
 </script>
 
 </body>
