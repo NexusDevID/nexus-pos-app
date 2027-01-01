@@ -132,7 +132,7 @@
         </button>
       <div class="px-3.5 py-2 text-[11px] text-gray-400 flex items-center justify-between">
         <span>Versi Aplikasi</span>
-        <span class="px-2 py-0.5 rounded-full bg-gray-800 text-sky-400 font-semibold">v1.9</span>
+        <span class="px-2 py-0.5 rounded-full bg-gray-800 text-sky-400 font-semibold">v2.0</span>
       </div>
       </div>
     </nav>
@@ -272,8 +272,9 @@
   <p class="text-[11px] text-gray-400">Sesuaikan kategori menu dengan jenis usaha Anda.</p>
   <div id="nexusCatListWrap" class="flex flex-wrap gap-1.5"></div>
   <div class="flex gap-2">
-    <input id="nexusNewCatInput" type="text" placeholder="Contoh: Sembako, Kopi, Fashion..." class="flex-1 bg-[#0B0E11] border border-gray-700 text-white rounded-lg px-3 py-2 text-xs">
-    <button type="button" onclick="window._addNexusCat()" class="bg-[#0D47E6] hover:bg-blue-700 text-white font-semibold text-xs px-3 py-2 rounded-lg">+ Tambah</button>
+    <input id="nexusNewCatInput" type="text" placeholder="Contoh: Sembako, Kopi, Fashion..." class="flex-1 min-w-0 bg-[#0B0E11] border border-gray-700 text-white rounded-lg px-3 py-2 text-xs">
+    <button type="button" onclick="window._addNexusCat()" class="bg-[#0D47E6] hover:bg-blue-700 text-white font-semibold text-xs px-3 py-2 rounded-lg whitespace-nowrap">+ Tambah</button>
+    <button type="button" onclick="window._saveAndSyncNexusCats()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs px-3 py-2 rounded-lg whitespace-nowrap">Simpan</button>
   </div>
 </div>
 
@@ -2259,6 +2260,56 @@
     return [...DEFAULT_CATS];
   }
 
+  window._syncHomeCategoryChips = function() {
+    const cats = getCats();
+    // Cari container tombol filter kategori di Beranda (yang punya tombol "Semua")
+    const allBtns = Array.from(document.querySelectorAll('button'));
+    const semuaBtn = allBtns.find(b => b.textContent && b.textContent.trim() === 'Semua');
+    if (!semuaBtn || !semuaBtn.parentElement) return;
+    const container = semuaBtn.parentElement;
+
+    // Ambil class style dari tombol Semua / tombol kategori yang ada
+    const activeCls = semuaBtn.className;
+    const otherBtn = Array.from(container.querySelectorAll('button')).find(b => b !== semuaBtn);
+    const inactiveCls = otherBtn ? otherBtn.className : 'bg-[#161B22] text-gray-300 px-3 py-1.5 rounded-full text-xs font-medium';
+
+    // Simpan kategori aktif saat ini (default: Semua)
+    const currentActive = container.dataset.activeCat || 'Semua';
+
+    // Rebuild chip sesuai daftar kategori custom + Semua
+    container.innerHTML = '';
+    const items = ['Semua', ...cats];
+    items.forEach(cat => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = cat;
+      btn.className = (cat === currentActive) ? activeCls : inactiveCls;
+      btn.onclick = function() {
+        container.dataset.activeCat = cat;
+        if (typeof setFilter === 'function') {
+          setFilter(cat);
+        } else if (typeof filterCategory === 'function') {
+          filterCategory(cat);
+        } else if (typeof state === 'object' && state !== null) {
+          state.selectedCategory = cat;
+          if (typeof renderProducts === 'function') renderProducts();
+          else if (typeof renderKasir === 'function') renderKasir();
+        }
+        // Update tampilan tombol aktif/nonaktif
+        Array.from(container.querySelectorAll('button')).forEach(b => {
+          b.className = (b.textContent.trim() === cat) ? activeCls : inactiveCls;
+        });
+      };
+      container.appendChild(btn);
+    });
+  };
+
+  window._saveAndSyncNexusCats = function() {
+    window._renderNexusCats();
+    window._syncHomeCategoryChips();
+    alert('Kategori custom berhasil disimpan & disinkronkan ke Beranda!');
+  };
+
   window._renderNexusCats = function() {
     const list = document.getElementById('nexusCatListWrap');
     if (list) {
@@ -2369,11 +2420,13 @@
   document.addEventListener('DOMContentLoaded', function() {
     insertHeaderQrisBtn();
     window._renderNexusCats();
+    window._syncHomeCategoryChips();
     window._updateQrisPreview();
   });
   setTimeout(function() {
     insertHeaderQrisBtn();
     window._renderNexusCats();
+    window._syncHomeCategoryChips();
     window._updateQrisPreview();
   }, 500);
 })();
