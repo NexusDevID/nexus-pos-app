@@ -2102,6 +2102,67 @@
     window.nxOpenPrintPreview(fullHtml, 'Pratinjau Laporan Penjualan', 'laporan');
   };
 </script>
+
+<!-- Custom Dark Alert Modal -->
+<div id="nexusAlertModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.72);z-index:99999;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(2px);">
+  <div style="background:#161b22;border:1px solid #30363d;border-radius:16px;padding:22px 20px 18px;width:100%;max-width:320px;text-align:center;box-shadow:0 20px 45px rgba(0,0,0,0.65);">
+    <div id="nexusAlertIcon" style="font-size:30px;margin-bottom:8px;">ℹ️</div>
+    <h3 id="nexusAlertTitle" style="color:#f8fafc;margin:0 0 8px 0;font-size:17px;font-weight:700;">Pemberitahuan</h3>
+    <p id="nexusAlertMsg" style="color:#cbd5e1;font-size:13.5px;line-height:1.5;margin:0 0 18px 0;word-break:break-word;"></p>
+    <button type="button" id="nexusAlertOkBtn" style="width:100%;padding:11px;border-radius:10px;border:none;background:#2563eb;color:#fff;font-size:14px;font-weight:700;cursor:pointer;">Oke</button>
+  </div>
+</div>
+
+<script>
+  (function() {
+    window._nexusAlertQueue = [];
+    window._nexusAlertOpen = false;
+
+    function showNextAlert() {
+      if (window._nexusAlertOpen || window._nexusAlertQueue.length === 0) return;
+      const msg = window._nexusAlertQueue.shift();
+      window._nexusAlertOpen = true;
+
+      const text = String(msg || '');
+      const lower = text.toLowerCase();
+      const iconEl = document.getElementById('nexusAlertIcon');
+      const titleEl = document.getElementById('nexusAlertTitle');
+      const okBtn = document.getElementById('nexusAlertOkBtn');
+
+      if (lower.includes('berhasil') || lower.includes('sukses')) {
+        iconEl.textContent = '✅';
+        titleEl.textContent = 'Berhasil';
+        titleEl.style.color = '#4ade80';
+        okBtn.style.background = '#16a34a';
+      } else if (lower.includes('wajib') || lower.includes('gagal') || lower.includes('salah') || lower.includes('error') || lower.includes('tidak')) {
+        iconEl.textContent = '⚠️';
+        titleEl.textContent = 'Perhatian';
+        titleEl.style.color = '#fbbf24';
+        okBtn.style.background = '#d97706';
+      } else {
+        iconEl.textContent = 'ℹ️';
+        titleEl.textContent = 'Pemberitahuan';
+        titleEl.style.color = '#f8fafc';
+        okBtn.style.background = '#2563eb';
+      }
+
+      document.getElementById('nexusAlertMsg').textContent = text;
+      document.getElementById('nexusAlertModal').style.display = 'flex';
+    }
+
+    document.getElementById('nexusAlertOkBtn').addEventListener('click', function() {
+      document.getElementById('nexusAlertModal').style.display = 'none';
+      window._nexusAlertOpen = false;
+      showNextAlert();
+    });
+
+    window.alert = function(message) {
+      window._nexusAlertQueue.push(message);
+      showNextAlert();
+    };
+  })();
+</script>
+
 </body>
 
 
