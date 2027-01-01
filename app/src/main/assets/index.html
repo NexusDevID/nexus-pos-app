@@ -132,7 +132,7 @@
         </button>
       <div class="px-3.5 py-2 text-[11px] text-gray-400 flex items-center justify-between">
         <span>Versi Aplikasi</span>
-        <span class="px-2 py-0.5 rounded-full bg-gray-800 text-sky-400 font-semibold">v2.0</span>
+        <span class="px-2 py-0.5 rounded-full bg-gray-800 text-sky-400 font-semibold">v2.1</span>
       </div>
       </div>
     </nav>
@@ -801,6 +801,7 @@
       document.getElementById('page-' + page).classList.remove('hidden');
       toggleSidebar(false);
       updateHeader();
+                if (window._syncHomeCategoryChips) window._syncHomeCategoryChips();
 
       if (page === 'pos') renderPosGrid();
       if (page === 'products') renderProductList();
@@ -2422,6 +2423,20 @@
     window._renderNexusCats();
     window._syncHomeCategoryChips();
     window._updateQrisPreview();
+
+  // Auto-sync chip kategori setiap kali fungsi render asli aplikasi dipanggil
+  ['renderProducts', 'renderKasir', 'renderCategoryTabs', 'renderCategories', 'renderCatalog'].forEach(fnName => {
+    if (typeof window[fnName] === 'function' && !window[fnName]._nexusHooked) {
+      const orig = window[fnName];
+      window[fnName] = function() {
+        const res = orig.apply(this, arguments);
+        try { window._syncHomeCategoryChips(); } catch (e) {}
+        return res;
+      };
+      window[fnName]._nexusHooked = true;
+    }
+  });
+
   });
   setTimeout(function() {
     insertHeaderQrisBtn();
