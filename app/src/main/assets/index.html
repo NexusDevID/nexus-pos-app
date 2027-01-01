@@ -132,7 +132,7 @@
         </button>
       <div class="px-3.5 py-2 text-[11px] text-gray-400 flex items-center justify-between">
         <span>Versi Aplikasi</span>
-        <span class="px-2 py-0.5 rounded-full bg-gray-800 text-sky-400 font-semibold">v3.0</span>
+        <span class="px-2 py-0.5 rounded-full bg-gray-800 text-sky-400 font-semibold">v3.1</span>
       </div>
       </div>
     </nav>
@@ -2654,6 +2654,47 @@ document.querySelectorAll('#page-settings h2').forEach(function(h2) {
     if (card) card.style.display = 'none';
   }
 });
+</script>
+
+
+<script>
+(function() {
+  window._applyPosCategoryFilter = function(catName) {
+    const grid = document.getElementById('pos-grid');
+    if (!grid || typeof state === 'undefined') return;
+    const target = (catName || window.activeCategory || 'Semua').trim().toLowerCase();
+    const cards = grid.querySelectorAll(':scope > button, :scope > div');
+    cards.forEach(function(card) {
+      if (target === 'semua') {
+        card.style.display = '';
+        return;
+      }
+      // Cari nama produk di dalam card
+      const nameEl = card.querySelector('p, div.font-semibold, div.font-bold, .truncate');
+      const cardText = (nameEl ? nameEl.textContent : card.textContent || '').trim().toLowerCase();
+      const prod = (state.products || []).find(function(p) {
+        return cardText.includes((p.name || '').trim().toLowerCase());
+      });
+      if (!prod) {
+        card.style.display = '';
+        return;
+      }
+      const pCat = (prod.category || '').trim().toLowerCase();
+      card.style.display = (pCat === target) ? '' : 'none';
+    });
+  };
+
+  // Tangkap setiap klik pada tombol chip di dalam #pos-categories
+  document.addEventListener('click', function(ev) {
+    const btn = ev.target.closest('#pos-categories button');
+    if (!btn) return;
+    const chosen = (btn.textContent || 'Semua').trim();
+    window.activeCategory = chosen;
+    setTimeout(function() {
+      window._applyPosCategoryFilter(chosen);
+    }, 40);
+  }, true);
+})();
 </script>
 
 </body>
