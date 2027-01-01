@@ -132,7 +132,7 @@
         </button>
       <div class="px-3.5 py-2 text-[11px] text-gray-400 flex items-center justify-between">
         <span>Versi Aplikasi</span>
-        <span class="px-2 py-0.5 rounded-full bg-gray-800 text-sky-400 font-semibold">v3.1</span>
+        <span class="px-2 py-0.5 rounded-full bg-gray-800 text-sky-400 font-semibold">v3.2</span>
       </div>
       </div>
     </nav>
@@ -2583,14 +2583,30 @@ window.renderProductList = function() {
   const selectMode = !!window._prodSelectMode;
   const selectedSet = window._selectedProdIds || new Set();
 
+  let lastCat = null;
+  const catCounts = {};
+  sorted.forEach(p => {
+    const k = (p.category || 'Lainnya').trim().toLowerCase();
+    catCounts[k] = (catCounts[k] || 0) + 1;
+  });
   el.innerHTML = sorted.map(p => {
+    const curCatLabel = (p.category || 'Lainnya').trim();
+    const curCatKey = curCatLabel.toLowerCase();
+    let headerHtml = '';
+    if (curCatKey !== lastCat) {
+      lastCat = curCatKey;
+      headerHtml = '<div class="flex items-center justify-between pt-2 pb-1 px-1">'
+        + '<span class="text-xs font-bold uppercase tracking-wider text-blue-400">' + curCatLabel + '</span>'
+        + '<span class="text-[11px] text-gray-500 font-medium">' + catCounts[curCatKey] + ' produk</span>'
+        + '</div>';
+    }
     const checked = selectedSet.has(p.id) ? 'checked' : '';
     const cbHtml = selectMode
       ? '<input type="checkbox" ' + checked + ' onchange="window._toggleSelectProd(' + p.id + ', this.checked)" class="w-4 h-4 accent-blue-500 rounded shrink-0 cursor-pointer">'
       : '';
     const imgHtml = p.img ? '<img src="' + p.img + '" class="w-full h-full object-cover">' : '<i class="fa-solid fa-box text-gray-500"></i>';
     const catLabel = p.category ? ' • ' + p.category : '';
-    return '<div class="bg-[#161B22] border border-gray-800 rounded-xl p-3 flex items-center gap-3">'
+    return headerHtml + '<div class="bg-[#161B22] border border-gray-800 rounded-xl p-3 flex items-center gap-3">'
       + cbHtml
       + '<div class="w-12 h-12 rounded-lg bg-[#1E2530] overflow-hidden flex items-center justify-center shrink-0">' + imgHtml + '</div>'
       + '<div class="flex-1 min-w-0">'
