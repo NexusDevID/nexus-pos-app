@@ -84,7 +84,41 @@ public class MainActivity extends Activity {
                 });
             }
         }, "AndroidPrint");
-        webView.setWebViewClient(new WebViewClient());
+        webView.setWebViewClient(new WebViewClient() {
+            private boolean handleUrl(String url) {
+                if (url == null) return false;
+                if (url.startsWith("file:///android_asset/")) {
+                    return false;
+                }
+                if (url.startsWith("whatsapp://") || url.startsWith("http://") || url.startsWith("https://")
+                        || url.startsWith("tel:") || url.startsWith("mailto:") || url.startsWith("intent://")) {
+                    try {
+                        Intent intent;
+                        if (url.startsWith("intent://")) {
+                            intent = Intent.parseUri(url, Intent.URI_INTENT_SCHEME);
+                        } else {
+                            intent = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url));
+                        }
+                        startActivity(intent);
+                        return true;
+                    } catch (Exception e) {
+                        runOnUiThread(() -> Toast.makeText(MainActivity.this, "Aplikasi tujuan tidak ditemukan", Toast.LENGTH_SHORT).show());
+                        return true;
+                    }
+                }
+                return false;
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                return handleUrl(url);
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, android.webkit.WebResourceRequest request) {
+                return handleUrl(request.getUrl().toString());
+            }
+        });
         
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
