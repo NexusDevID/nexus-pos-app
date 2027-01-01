@@ -11,6 +11,10 @@ import android.graphics.Color;
 import android.os.Build;
 import android.app.AlertDialog;
 import android.os.Bundle;
+import android.webkit.WebChromeClient;
+import android.webkit.ValueCallback;
+import android.net.Uri;
+import android.content.Intent;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
@@ -36,6 +40,9 @@ import java.util.Set;
 import java.util.UUID;
 
 public class MainActivity extends Activity {
+    private ValueCallback<Uri[]> filePathCallback;
+    private static final int FILE_CHOOSER_REQ = 1001;
+
     private WebView webView;
     private LinearLayout splashLayout;
     private static final UUID SPP_UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB");
@@ -78,6 +85,25 @@ public class MainActivity extends Activity {
             }
         }, "AndroidPrint");
         webView.setWebViewClient(new WebViewClient());
+        
+        webView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (filePathCallback != null) {
+                    filePathCallback.onReceiveValue(null);
+                }
+                filePathCallback = callback;
+                Intent intent = params.createIntent();
+                try {
+                    startActivityForResult(intent, FILE_CHOOSER_REQ);
+                } catch (Exception e) {
+                    filePathCallback = null;
+                    return false;
+                }
+                return true;
+            }
+        });
+
         webView.loadUrl("file:///android_asset/index.html");
         root.addView(webView);
 
@@ -207,7 +233,7 @@ public class MainActivity extends Activity {
         if (splashLayout != null && splashLayout.getVisibility() == View.VISIBLE) {
             return;
         }
-        webView.evaluateJavascript("window.handleAndroidBack ? window.handleAndroidBack() : 'EXIT'", value -> {
+        webView.evaluateJavascript("(function(){ if(document.body && document.body.innerText.includes('Aktivasi Nexus POS')) return 'EXIT'; return window.handleAndroidBack ? window.handleAndroidBack() : 'EXIT'; })()", value -> {
             if ("\"EXIT\"".equals(value)) {
                 new AlertDialog.Builder(MainActivity.this)
                     .setTitle("Keluar Aplikasi")
@@ -218,4 +244,28 @@ public class MainActivity extends Activity {
             }
         });
     }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == FILE_CHOOSER_REQ) {
+            if (filePathCallback != null) {
+                Uri[] results = null;
+                if (resultCode == RESULT_OK && data != null) {
+                    if (data.getData() != null) {
+                        results = new Uri[]{ data.getData() };
+                    } else if (data.getClipData() != null) {
+                        int count = data.getClipData().getItemCount();
+                        results = new Uri[count];
+                        for (int i = 0; i < count; i++) {
+                            results[i] = data.getClipData().getItemAt(i).getUri();
+                        }
+                    }
+                }
+                filePathCallback.onReceiveValue(results);
+                filePathCallback = null;
+            }
+        }
+    }
+
 }
