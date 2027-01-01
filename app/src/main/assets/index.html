@@ -2294,6 +2294,9 @@
         const sig = cats.join('|');
         if (sel.dataset.nexusSig === sig) return;
         sel.dataset.nexusSig = sig;
+        const sig = cats.join('|');
+        if (sel.dataset.nexusSig === sig) return;
+        sel.dataset.nexusSig = sig;
         const cur = sel.value;
         sel.innerHTML = '';
         cats.forEach(c => {
